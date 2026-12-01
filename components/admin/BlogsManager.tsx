@@ -57,7 +57,15 @@ function toForm(blog: Blog | null): BlogFormValue {
   };
 }
 
-export function BlogsManager({ blogs }: { blogs: Blog[] }) {
+export function BlogsManager({
+  blogs,
+  cloudName,
+  cloudApiKey,
+}: {
+  blogs: Blog[];
+  cloudName?: string;
+  cloudApiKey?: string;
+}) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Blog | null>(null);
@@ -302,6 +310,8 @@ export function BlogsManager({ blogs }: { blogs: Blog[] }) {
             <CldUploadWrapper
               label="Cover Image"
               value={form.coverImage}
+              cloudName={cloudName}
+              apiKey={cloudApiKey}
               onUploaded={(url) => updateField("coverImage", url)}
             />
 

@@ -8,9 +8,17 @@ type CldUploadWrapperProps = {
   value: string;
   onUploaded: (url: string) => void;
   label?: string;
+  cloudName?: string;
+  apiKey?: string;
 };
 
-export function CldUploadWrapper({ value, onUploaded, label = "Image" }: CldUploadWrapperProps) {
+export function CldUploadWrapper({
+  value,
+  onUploaded,
+  label = "Image",
+  cloudName,
+  apiKey,
+}: CldUploadWrapperProps) {
   return (
     <div>
       <span className="label-field">{label}</span>
@@ -33,24 +41,32 @@ export function CldUploadWrapper({ value, onUploaded, label = "Image" }: CldUplo
         </div>
 
         <div className="flex flex-col gap-2">
-          <CldUploadWidget
-            signatureEndpoint="/api/cloudinary-signature"
-            options={{ folder: "portfolio" }}
-            onSuccess={(result: CloudinaryUploadWidgetResults) => {
-              const info = result.info;
-              if (typeof info === "object" && info !== null && "secure_url" in info) {
-                const secureUrl = (info as { secure_url?: string }).secure_url;
-                if (secureUrl) onUploaded(secureUrl);
-              }
-            }}
-          >
-            {({ open }) => (
-              <button type="button" onClick={() => open()} className="btn-ghost !py-2">
-                <ImagePlus className="h-4 w-4" />
-                Upload
-              </button>
-            )}
-          </CldUploadWidget>
+          {cloudName ? (
+            <CldUploadWidget
+              signatureEndpoint="/api/cloudinary-signature"
+              config={{ cloud: { cloudName, apiKey } }}
+              options={{ folder: "portfolio" }}
+              onSuccess={(result: CloudinaryUploadWidgetResults) => {
+                const info = result.info;
+                if (typeof info === "object" && info !== null && "secure_url" in info) {
+                  const secureUrl = (info as { secure_url?: string }).secure_url;
+                  if (secureUrl) onUploaded(secureUrl);
+                }
+              }}
+            >
+              {({ open }) => (
+                <button type="button" onClick={() => open()} className="btn-ghost !py-2">
+                  <ImagePlus className="h-4 w-4" />
+                  Upload
+                </button>
+              )}
+            </CldUploadWidget>
+          ) : (
+            <p className="text-xs text-amber-300/80">
+              Image uploads are not configured. Set{" "}
+              <code className="font-mono">CLOUDINARY_CLOUD_NAME</code> to enable them.
+            </p>
+          )}
 
           {value && (
             <button

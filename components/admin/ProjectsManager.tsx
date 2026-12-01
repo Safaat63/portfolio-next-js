@@ -64,7 +64,15 @@ function toForm(project: Project | null): ProjectFormValue {
   };
 }
 
-export function ProjectsManager({ projects }: { projects: Project[] }) {
+export function ProjectsManager({
+  projects,
+  cloudName,
+  cloudApiKey,
+}: {
+  projects: Project[];
+  cloudName?: string;
+  cloudApiKey?: string;
+}) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
@@ -354,6 +362,8 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
             <CldUploadWrapper
               label="Project Image"
               value={form.imageUrl}
+              cloudName={cloudName}
+              apiKey={cloudApiKey}
               onUploaded={(url) => updateField("imageUrl", url)}
             />
 

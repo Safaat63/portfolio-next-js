@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 export default async function AdminBlogsPage() {
   const rows = await sql`SELECT * FROM blogs ORDER BY created_at DESC`;
   const blogs = rows.map(mapBlog);
+  const cloudName =
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME || "";
+  const cloudApiKey =
+    process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY || process.env.CLOUDINARY_API_KEY || "";
 
   return (
     <div>
@@ -21,7 +25,7 @@ export default async function AdminBlogsPage() {
         Write posts in Markdown, manage drafts, and publish when ready.
       </p>
       <div className="mt-6">
-        <BlogsManager blogs={blogs} />
+        <BlogsManager blogs={blogs} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );

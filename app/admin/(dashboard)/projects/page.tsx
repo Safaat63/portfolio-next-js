@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 export default async function AdminProjectsPage() {
   const rows = await sql`SELECT * FROM projects ORDER BY created_at DESC`;
   const projects = rows.map(mapProject);
+  const cloudName =
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME || "";
+  const cloudApiKey =
+    process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY || process.env.CLOUDINARY_API_KEY || "";
 
   return (
     <div>
@@ -22,7 +26,7 @@ export default async function AdminProjectsPage() {
         homepage.
       </p>
       <div className="mt-6">
-        <ProjectsManager projects={projects} />
+        <ProjectsManager projects={projects} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );
