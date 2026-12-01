@@ -35,7 +35,7 @@ export const projectSchema = z.object({
     .trim()
     .min(3, "Title must be at least 3 characters")
     .max(200, "Title is too long"),
-  slug: z.string().trim().min(1).max(240).optional(),
+  slug: z.string().trim().max(240).optional(),
   description: z.string().trim().max(1000, "Description is too long").optional().default(""),
   content: z.string().max(20000, "Content is too long").optional().default(""),
   techStack: z.array(z.string().trim().max(50)).max(30).optional().default([]),
@@ -51,7 +51,7 @@ export const blogSchema = z.object({
     .trim()
     .min(3, "Title must be at least 3 characters")
     .max(200, "Title is too long"),
-  slug: z.string().trim().min(1).max(240).optional(),
+  slug: z.string().trim().max(240).optional(),
   excerpt: z
     .string()
     .trim()

@@ -102,7 +102,8 @@ INSERT INTO projects (title, slug, description, content, tech_stack, live_url, g
   'https://github.com/miftahcoding',
   false,
   'https://res.cloudinary.com/dhmk5gejq/image/upload/portfolio/resume-forge.svg'
-);
+)
+ON CONFLICT (slug) DO NOTHING;
 
 -- Sample blogs (two published, one draft)
 INSERT INTO blogs (title, slug, excerpt, content, tags, published, cover_image) VALUES
@@ -132,13 +133,16 @@ INSERT INTO blogs (title, slug, excerpt, content, tags, published, cover_image) 
   ARRAY['Search', 'PostgreSQL'],
   false,
   'https://res.cloudinary.com/dhmk5gejq/image/upload/portfolio/blog-search.svg'
-);
+)
+ON CONFLICT (slug) DO NOTHING;
 
 -- Sample inbound message
-INSERT INTO messages (name, email, subject, message) VALUES
-(
+INSERT INTO messages (name, email, subject, message)
+SELECT
   'Sara Mitchell',
   'sara.mitchell@example.com',
   'Project inquiry',
   'Hi Safaat Munazat, we are looking for a frontend engineer to help ship our SaaS dashboard redesign. Your glassmorphic work caught our eye — could we chat next week?'
+WHERE NOT EXISTS (
+  SELECT 1 FROM messages WHERE email = 'sara.mitchell@example.com' AND subject = 'Project inquiry'
 );
