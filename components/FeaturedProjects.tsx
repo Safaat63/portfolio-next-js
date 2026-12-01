@@ -4,7 +4,7 @@ import { ArrowUpRight, FolderGit2, Star } from "lucide-react";
 import { GithubIcon } from "@/components/SocialIcons";
 import { GlassCard } from "@/components/ui/GlassCard";
 import type { Project } from "@/lib/types";
-import { withTransform } from "@/lib/cloudinary";
+import { isCloudinaryUrl, withTransform } from "@/lib/cloudinary";
 
 export function FeaturedProjects({ projects }: { projects: Project[] }) {
   if (projects.length === 0) {
@@ -42,6 +42,7 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
                   alt={project.title}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  unoptimized={!isCloudinaryUrl(project.imageUrl)}
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (

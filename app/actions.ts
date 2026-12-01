@@ -196,6 +196,111 @@ export async function toggleProjectFeatured(id: string, featured: boolean): Prom
   return { success: true };
 }
 
+// ==================== PROJECT PREVIEW IMAGE ====================
+
+export type PreviewImageResult =
+  | { success: true; imageUrl: string }
+  | { success: false; error: string };
+
+function isBlockedHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (host === "localhost" || host === "0.0.0.0" || host === "::1") return true;
+  if (host.endsWith(".local") || host.endsWith(".internal")) return true;
+  if (/^127\./.test(host)) return true;
+  if (/^10\./.test(host)) return true;
+  if (/^192\.168\./.test(host)) return true;
+  if (/^169\.254\./.test(host)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
+  if (host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return true;
+  return false;
+}
+
+function extractMetaContent(html: string, keys: string[]): string | null {
+  const metas = html.match(/<meta\b[^>]*>/gi) ?? [];
+  for (const key of keys) {
+    for (const tag of metas) {
+      const prop = /(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase();
+      if (prop !== key) continue;
+      const content = /content\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+      if (content && content.trim()) {
+        return content.trim().replace(/&amp;/g, "&");
+      }
+    }
+  }
+  return null;
+}
+
+export async function fetchProjectPreviewImage(liveUrl: string): Promise<PreviewImageResult> {
+  await requireAdmin();
+
+  let parsed: URL;
+  try {
+    parsed = new URL(liveUrl.trim());
+  } catch {
+    return { success: false, error: "Enter a valid Live URL first." };
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { success: false, error: "Only http and https URLs are supported." };
+  }
+  if (isBlockedHost(parsed.hostname)) {
+    return { success: false, error: "That URL is not allowed." };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const response = await fetch(parsed.toString(), {
+      method: "GET",
+      redirect: "follow",
+      cache: "no-store",
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; PortfolioPreviewBot/1.0)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+
+    if (!response.ok) {
+      return { success: false, error: `The site responded with ${response.status}.` };
+    }
+
+    const finalUrl = new URL(response.url || parsed.toString());
+    if (isBlockedHost(finalUrl.hostname)) {
+      return { success: false, error: "That URL is not allowed." };
+    }
+
+    const html = (await response.text()).slice(0, 1_000_000);
+    const raw =
+      extractMetaContent(html, [
+        "og:image:secure_url",
+        "og:image:url",
+        "og:image",
+        "twitter:image",
+        "twitter:image:src",
+      ]) ??
+      /<link\b[^>]*rel\s*=\s*["']image_src["'][^>]*href\s*=\s*["']([^"']+)["']/i.exec(html)?.[1] ??
+      null;
+
+    if (!raw) {
+      return { success: false, error: "No preview image found. Upload one manually." };
+    }
+
+    const resolved = new URL(raw.replace(/&amp;/g, "&"), finalUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return { success: false, error: "The preview image URL is not supported." };
+    }
+
+    return { success: true, imageUrl: resolved.toString() };
+  } catch {
+    return { success: false, error: "Could not reach that URL. Upload an image manually." };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // ==================== BLOGS ====================
 
 export async function createBlog(input: unknown): Promise<ActionResult> {

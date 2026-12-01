@@ -11,6 +11,7 @@ import {
   StarOff,
   LoaderCircle,
   Save,
+  Wand2,
 } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Modal } from "@/components/ui/Modal";
@@ -20,6 +21,7 @@ import {
   updateProject,
   deleteProject,
   toggleProjectFeatured,
+  fetchProjectPreviewImage,
   type ActionResult,
 } from "@/app/actions";
 import type { Project } from "@/lib/types";
@@ -80,11 +82,14 @@ export function ProjectsManager({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [fetchingImage, setFetchingImage] = useState(false);
+  const [imageNotice, setImageNotice] = useState<string | null>(null);
 
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
     setError(null);
+    setImageNotice(null);
     setModalOpen(true);
   };
 
@@ -92,17 +97,49 @@ export function ProjectsManager({
     setEditing(project);
     setForm(toForm(project));
     setError(null);
+    setImageNotice(null);
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
     setError(null);
+    setImageNotice(null);
+  };
+
+  const fetchImageFromLiveUrl = async () => {
+    if (!form.liveUrl.trim()) {
+      setImageNotice("Enter a Live URL first.");
+      return;
+    }
+    if (form.imageUrl) {
+      setImageNotice("An image is already set. Remove it to auto-fetch from the Live URL.");
+      return;
+    }
+    setFetchingImage(true);
+    setImageNotice(null);
+    const result = await fetchProjectPreviewImage(form.liveUrl);
+    setFetchingImage(false);
+    if (result.success) {
+      updateField("imageUrl", result.imageUrl);
+    } else {
+      setImageNotice(result.error);
+    }
   };
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
+
+    let imageUrl = form.imageUrl;
+    if (!imageUrl.trim() && form.liveUrl.trim()) {
+      const fetched = await fetchProjectPreviewImage(form.liveUrl);
+      if (fetched.success) {
+        imageUrl = fetched.imageUrl;
+        updateField("imageUrl", fetched.imageUrl);
+      }
+    }
+
     const payload = {
       title: form.title,
       slug: form.slug,
@@ -114,7 +151,7 @@ export function ProjectsManager({
         .filter(Boolean),
       liveUrl: form.liveUrl,
       githubUrl: form.githubUrl,
-      imageUrl: form.imageUrl,
+      imageUrl,
       featured: form.featured,
     };
 
@@ -341,6 +378,11 @@ export function ProjectsManager({
                   className="input-field"
                   value={form.liveUrl}
                   onChange={(e) => updateField("liveUrl", e.target.value)}
+                  onBlur={() => {
+                    if (!form.imageUrl.trim() && form.liveUrl.trim()) {
+                      void fetchImageFromLiveUrl();
+                    }
+                  }}
                   placeholder="https://example.com"
                 />
               </div>
@@ -366,6 +408,25 @@ export function ProjectsManager({
               apiKey={cloudApiKey}
               onUploaded={(url) => updateField("imageUrl", url)}
             />
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={fetchImageFromLiveUrl}
+                disabled={fetchingImage}
+                className="btn-ghost !py-2 text-xs"
+              >
+                {fetchingImage ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="h-4 w-4" />
+                )}
+                Auto-fill image from Live URL
+              </button>
+              {imageNotice && (
+                <span className="text-xs text-amber-300/80">{imageNotice}</span>
+              )}
+            </div>
 
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <input
