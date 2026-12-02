@@ -313,6 +313,7 @@ export function BlogsManager({
               <RichTextEditor
                 id="blog-content"
                 value={form.content}
+                cloudName={cloudName}
                 onChange={(html) => updateField("content", html)}
               />
             </div>
