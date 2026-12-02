@@ -41,10 +41,9 @@ export function RichTextEditor({
       convert_urls: false,
       browser_spellcheck: true,
       plugins:
-        "lists link autolink code codesample table image fullscreen searchreplace wordcount",
+        "advlist anchor autolink charmap code codesample directionality emoticons fullscreen help image insertdatetime link lists media nonbreaking pagebreak preview searchreplace table visualblocks visualchars wordcount",
       toolbar:
-        "undo redo | blocks | bold italic underline strikethrough | bullist numlist outdent indent | link image table | codesample code | removeformat fullscreen",
-      toolbar_mode: "wrap",
+        "undo redo | blocks fontfamily fontsize | bold italic underline strikethrough forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link unlink anchor image media table | codesample charmap emoticons | searchreplace visualblocks visualchars | insertdatetime pagebreak nonbreaking | code preview fullscreen | removeformat | help",
       block_formats:
         "Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Heading 4=h4",
       content_style:
