@@ -22,8 +22,15 @@ export function formatDate(date: Date | string): string {
   });
 }
 
-export function estimateReadTime(markdown: string): number {
-  const words = markdown
+export function estimateReadTime(content: string): number {
+  const words = content
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#39;/gi, "'")
+    .replace(/&quot;/gi, '"')
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/[#>*`_\-\[\]()!]/g, " ")
     .trim()

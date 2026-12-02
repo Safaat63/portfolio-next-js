@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
 import rehypeHighlight from "rehype-highlight";
 import { CalendarDays, Clock, ArrowLeft, Tag } from "lucide-react";
@@ -16,15 +18,53 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
 
+const sanitizeSchema: typeof defaultSchema = {
+  ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    "*": [...(defaultSchema.attributes?.["*"] ?? []), "className", "style"],
+    a: [...(defaultSchema.attributes?.a ?? []), "target", "rel"],
+    img: [...(defaultSchema.attributes?.img ?? []), "width", "height"],
+    th: [...(defaultSchema.attributes?.th ?? []), "colspan", "rowspan"],
+    td: [...(defaultSchema.attributes?.td ?? []), "colspan", "rowspan"],
+  },
+};
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function headingId(text: string): string {
+  return text.toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-");
+}
+
 function extractHeadings(content: string) {
+  const htmlHeadings = [...content.matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi)]
+    .map((match) => ({
+      level: Number(match[1]),
+      text: stripHtml(match[2]),
+    }))
+    .filter((heading) => heading.text.length > 0)
+    .map((heading) => ({ ...heading, id: headingId(heading.text) }));
+
+  if (htmlHeadings.length > 0) return htmlHeadings;
+
   return content
     .split("\n")
     .filter((line) => /^#{1,3}\s/.test(line))
     .map((line) => {
       const level = line.match(/^#+/)?.[0].length ?? 2;
       const text = line.replace(/^#+\s+/, "").replace(/[`*_]/g, "").trim();
-      const id = text.toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-");
-      return { level, text, id };
+      return { level, text, id: headingId(text) };
     });
 }
 
@@ -111,7 +151,12 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           <div className="prose-blog mt-10">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeSlug, rehypeHighlight]}
+              rehypePlugins={[
+                rehypeRaw,
+                [rehypeSanitize, sanitizeSchema],
+                rehypeSlug,
+                rehypeHighlight,
+              ]}
               components={{
                 a: (props) => (
                   <a {...props} target="_blank" rel="noopener noreferrer" />

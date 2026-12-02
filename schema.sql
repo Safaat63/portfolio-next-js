@@ -111,7 +111,7 @@ INSERT INTO blogs (title, slug, excerpt, content, tags, published, cover_image) 
   'Designing Glassmorphic Interfaces That Perform',
   'designing-glassmorphic-interfaces',
   'Backdrop blur is cheap — but doing it well under heavy DOM work takes care. A practical guide to glass surfaces that stay buttery.',
-  '## Why Glass Works\n\nGlassmorphism plays on depth: layered translucent surfaces that sit between the user and a colorful backdrop. Done right it feels physical; done wrong it feels like a fogged-up window.\n\n## The Performance Trap\n\n`backdrop-filter` is GPU-accelerated, but every element it applies to can force a new compositing layer. The trick is to limit blur surfaces, cache them, and avoid animating them.\n\n### Rules of thumb\n\n- Keep blurred regions off the hot animation path.\n- Use `will-change` sparingly.\n- Prefer fewer, larger blurs over many small ones.\n\n## A Minimal Example\n\n```tsx\n<div className=\"rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md\">\n  <p>Hello, glass world.</p>\n</div>\n```\n\n## Wrap Up\n\nGlass is an accent, not the whole story. Pair it with generous spacing and restrained motion for interfaces that feel premium and stay fast.',
+  E'## Why Glass Works\n\nGlassmorphism plays on depth: layered translucent surfaces that sit between the user and a colorful backdrop. Done right it feels physical; done wrong it feels like a fogged-up window.\n\n## The Performance Trap\n\n`backdrop-filter` is GPU-accelerated, but every element it applies to can force a new compositing layer. The trick is to limit blur surfaces, cache them, and avoid animating them.\n\n### Rules of thumb\n\n- Keep blurred regions off the hot animation path.\n- Use `will-change` sparingly.\n- Prefer fewer, larger blurs over many small ones.\n\n## A Minimal Example\n\n```tsx\n<div className=\"rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md\">\n  <p>Hello, glass world.</p>\n</div>\n```\n\n## Wrap Up\n\nGlass is an accent, not the whole story. Pair it with generous spacing and restrained motion for interfaces that feel premium and stay fast.',
   ARRAY['Design', 'CSS', 'Performance'],
   true,
   'https://res.cloudinary.com/dhmk5gejq/image/upload/portfolio/blog-glass.svg'
@@ -120,7 +120,7 @@ INSERT INTO blogs (title, slug, excerpt, content, tags, published, cover_image) 
   'Server Actions vs API Routes in 2026',
   'server-actions-vs-api-routes',
   'When forms mutate your Neon database, do you reach for a Server Action or a route handler? Here is the decision framework I use.',
-  '## Where Mutations Live\n\nServer Actions collapse the round trip: the form posts, validation runs, the database updates, and the UI revalidates — all in one hop. For admin CRUD and contact forms this is a huge win.\n\n## When API Routes Still Win\n\nPublic webhooks, third-party callbacks, and anything that needs to be called by non-browser clients belong behind an API route.\n\n## The Framework\n\n1. Browser form → Server Action.\n2. External caller → API route.\n3. Need a webhook endpoint → API route.\n4. Long-running job → separate worker, never in a request.',
+  E'## Where Mutations Live\n\nServer Actions collapse the round trip: the form posts, validation runs, the database updates, and the UI revalidates — all in one hop. For admin CRUD and contact forms this is a huge win.\n\n## When API Routes Still Win\n\nPublic webhooks, third-party callbacks, and anything that needs to be called by non-browser clients belong behind an API route.\n\n## The Framework\n\n1. Browser form → Server Action.\n2. External caller → API route.\n3. Need a webhook endpoint → API route.\n4. Long-running job → separate worker, never in a request.',
   ARRAY['Next.js', 'Architecture'],
   true,
   'https://res.cloudinary.com/dhmk5gejq/image/upload/portfolio/blog-server-actions.svg'
@@ -129,7 +129,7 @@ INSERT INTO blogs (title, slug, excerpt, content, tags, published, cover_image) 
   'Draft: Building a Search Experience Without a Search Engine',
   'search-without-a-search-engine',
   'A case study in precomputing search indexes for a tiny blog, so results feel instant with zero infrastructure.',
-  '## Precompute Everything\n\nFor a site measured in hundreds of posts, you do not need Elasticsearch. Precompute a lightweight index at write time and query it in memory at read time.',
+  E'## Precompute Everything\n\nFor a site measured in hundreds of posts, you do not need Elasticsearch. Precompute a lightweight index at write time and query it in memory at read time.',
   ARRAY['Search', 'PostgreSQL'],
   false,
   'https://res.cloudinary.com/dhmk5gejq/image/upload/portfolio/blog-search.svg'

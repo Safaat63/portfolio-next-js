@@ -58,7 +58,7 @@ export const blogSchema = z.object({
     .max(400, "Excerpt is too long")
     .optional()
     .default(""),
-  content: z.string().min(10, "Content must be at least 10 characters").max(50000, "Content is too long"),
+  content: z.string().min(1, "Content is required").max(200000, "Content is too long"),
   tags: z.array(z.string().trim().max(50)).max(20).optional().default([]),
   coverImage: optionalUrl,
   published: z.boolean().optional().default(false),

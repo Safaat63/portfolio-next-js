@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { marked } from "marked";
 import {
   Plus,
   Pencil,
@@ -14,6 +15,7 @@ import {
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Modal } from "@/components/ui/Modal";
 import { CldUploadWrapper } from "@/components/CldUploadWrapper";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import {
   createBlog,
   updateBlog,
@@ -50,11 +52,22 @@ function toForm(blog: Blog | null): BlogFormValue {
     title: blog.title,
     slug: blog.slug,
     excerpt: blog.excerpt,
-    content: blog.content,
+    content: markdownToHtml(blog.content),
     tags: blog.tags.join(", "),
     coverImage: blog.coverImage ?? "",
     published: blog.published,
   };
+}
+
+function looksLikeHtml(value: string): boolean {
+  return /^\s*<(?:p|h[1-6]|ul|ol|li|blockquote|pre|div|figure|figcaption|table|section|article|hr)\b/i.test(
+    value
+  );
+}
+
+function markdownToHtml(value: string): string {
+  if (!value.trim() || looksLikeHtml(value)) return value;
+  return marked.parse(value, { async: false }) as string;
 }
 
 export function BlogsManager({
@@ -295,15 +308,12 @@ export function BlogsManager({
 
             <div>
               <label htmlFor="blog-content" className="label-field">
-                Content <span className="normal-case text-slate-500">(Markdown supported)</span>
+                Content <span className="normal-case text-slate-500">(rich text formatting)</span>
               </label>
-              <textarea
+              <RichTextEditor
                 id="blog-content"
-                className="input-field resize-y font-mono"
-                rows={12}
                 value={form.content}
-                onChange={(e) => updateField("content", e.target.value)}
-                placeholder={"## Heading\n\nWrite your post in Markdown...\n\n```tsx\nconst hello = 'world';\n```"}
+                onChange={(html) => updateField("content", html)}
               />
             </div>
 
