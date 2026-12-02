@@ -243,7 +243,7 @@ export function BlogsManager({
       )}
 
       {modalOpen && (
-        <Modal title={editing ? "Edit Post" : "New Post"} onClose={closeModal} className="max-w-3xl">
+        <Modal title={editing ? "Edit Post" : "New Post"} onClose={closeModal} className="max-w-5xl">
           <div className="space-y-4">
             {error && (
               <div className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">
