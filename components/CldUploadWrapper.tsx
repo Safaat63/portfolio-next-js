@@ -22,7 +22,7 @@ export function CldUploadWrapper({
   return (
     <div>
       <span className="label-field">{label}</span>
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <div className="relative h-24 w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
           {value ? (
             <Image
@@ -40,7 +40,7 @@ export function CldUploadWrapper({
           )}
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-28 flex-1 flex-col gap-2 [overflow-wrap:anywhere]">
           {cloudName ? (
             <CldUploadWidget
               signatureEndpoint="/api/cloudinary-signature"

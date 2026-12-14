@@ -104,3 +104,77 @@ body {
 .marquee-track:hover {
   animation-play-state: paused;
 }
+
+.writer-frame {
+  --writer-height: max(240px, calc(var(--writer-fit, 60dvh) + var(--writer-offset, 0px)));
+}
+.article-writer {
+  @apply mx-auto flex max-w-5xl flex-col;
+  min-height: var(--writer-height);
+}
+.writer-body, .writer-body > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.writer-tools {
+  @apply flex items-center gap-1 overflow-x-auto whitespace-nowrap text-sm;
+  scrollbar-width: thin;
+}
+.writer-tools select {
+  @apply h-8 max-w-28 rounded-md border border-white/10 bg-zinc-800 px-1 text-xs text-zinc-100;
+}
+.writer-tools button:not([aria-label]) {
+  @apply rounded px-2 py-1 text-xs text-yellow-300 hover:bg-white/10;
+}
+.article-writer .tiptap {
+  flex: 1 0 auto;
+  scroll-margin-top: 6rem;
+}
+.article-writer .tiptap,
+.tiny-writer .tox .tox-edit-area {
+  margin: 12px 8px;
+  border: 1px solid #71717a;
+  border-radius: 12px;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.article-writer .tiptap:focus,
+.tiny-writer .tox .tox-edit-area:focus-within,
+.tiny-writer .tox.tox-edit-focus .tox-edit-area {
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgb(250 204 21 / 10%);
+}
+.article-writer .tiptap > p:only-child:has(> br:only-child)::before {
+  content: "Start writing, or paste an article in Settings…";
+  @apply pointer-events-none float-left h-0 text-zinc-500;
+}
+.article-writer .tableWrapper { overflow-x: auto; }
+.article-writer td, .article-writer th { @apply relative border border-zinc-600 p-2; }
+.article-writer .column-resize-handle { @apply absolute inset-y-0 right-0 w-1 bg-yellow-400; }
+.article-writer .resize-cursor { cursor: col-resize; }
+.article-writer [data-resize-handle] { @apply h-3 w-3 rounded-full border border-zinc-950 bg-yellow-400; }
+.article-writer [data-resize-wrapper] img { margin: 0; }
+.article-writer .ProseMirror-selectednode { @apply outline outline-2 outline-yellow-400; }
+.prose-blog span[style*="color"] strong { color: inherit; }
+
+.post-workspace > header {
+  max-height: 42dvh;
+  overflow-y: auto;
+}
+.writing-pane { scrollbar-gutter: stable both-edges; }
+@media (max-width: 767px), (max-height: 540px) {
+  .writing-pane { scrollbar-gutter: auto; }
+  .writing-pane > :first-child { padding: 12px 18px; }
+  .post-workspace .writer-tools { scroll-snap-type: x proximity; }
+  .post-workspace .writer-tools > * { scroll-snap-align: start; flex-shrink: 0; }
+  .post-workspace aside :is(input, textarea) { font-size: 16px; }
+  .post-workspace > header > div:first-child { gap: 6px; }
+  .post-workspace > header :is(.btn-primary, .btn-ghost) { padding: 8px; font-size: 12px; }
+}
+@media (max-width: 370px), (max-height: 540px) {
+  .post-workspace > header h2, .writing-pane label[for="blog-title"] { display: none; }
+  .post-workspace > header .btn-primary svg { display: none; }
+  .post-workspace > header { padding: 6px 8px; }
+}

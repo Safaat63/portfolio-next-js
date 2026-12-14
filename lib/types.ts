@@ -1,4 +1,5 @@
 import type { Row } from "@/lib/db";
+import { projectClassification, type WorkCategory, type WorkScope } from "./contributions";
 
 export type Project = {
   id: string;
@@ -7,6 +8,9 @@ export type Project = {
   description: string;
   content: string;
   techStack: string[];
+  workCategory: WorkCategory;
+  workScope: WorkScope;
+  contribution: string;
   liveUrl: string | null;
   githubUrl: string | null;
   featured: boolean;
@@ -61,6 +65,8 @@ export function mapProject(row: Row): Project {
     description: asString(row.description),
     content: asString(row.content),
     techStack: asStringArray(row.tech_stack),
+    ...projectClassification(row.work_category, row.work_scope),
+    contribution: asString(row.contribution),
     liveUrl: asNullableString(row.live_url),
     githubUrl: asNullableString(row.github_url),
     featured: asBool(row.featured),

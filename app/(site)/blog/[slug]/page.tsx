@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
-import rehypeSlug from "rehype-slug";
-import rehypeHighlight from "rehype-highlight";
+import { ArticleContents } from "@/components/ArticleContents";
+import ArticleBody from "@/components/ArticleBody";
 import { CalendarDays, Clock, ArrowLeft, Tag } from "lucide-react";
 import { sql } from "@/lib/db";
 import { mapBlog } from "@/lib/types";
@@ -17,56 +13,6 @@ import { CloudImage } from "@/components/ui/CloudImage";
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
-
-const sanitizeSchema: typeof defaultSchema = {
-  ...defaultSchema,
-  attributes: {
-    ...defaultSchema.attributes,
-    "*": [...(defaultSchema.attributes?.["*"] ?? []), "className", "style"],
-    a: [...(defaultSchema.attributes?.a ?? []), "target", "rel"],
-    img: [...(defaultSchema.attributes?.img ?? []), "width", "height"],
-    th: [...(defaultSchema.attributes?.th ?? []), "colspan", "rowspan"],
-    td: [...(defaultSchema.attributes?.td ?? []), "colspan", "rowspan"],
-  },
-};
-
-function stripHtml(value: string): string {
-  return value
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function headingId(text: string): string {
-  return text.toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-");
-}
-
-function extractHeadings(content: string) {
-  const htmlHeadings = [...content.matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi)]
-    .map((match) => ({
-      level: Number(match[1]),
-      text: stripHtml(match[2]),
-    }))
-    .filter((heading) => heading.text.length > 0)
-    .map((heading) => ({ ...heading, id: headingId(heading.text) }));
-
-  if (htmlHeadings.length > 0) return htmlHeadings;
-
-  return content
-    .split("\n")
-    .filter((line) => /^#{1,3}\s/.test(line))
-    .map((line) => {
-      const level = line.match(/^#+/)?.[0].length ?? 2;
-      const text = line.replace(/^#+\s+/, "").replace(/[`*_]/g, "").trim();
-      return { level, text, id: headingId(text) };
-    });
-}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
@@ -91,7 +37,6 @@ export default async function BlogPostPage({ params }: { params: Params }) {
   if (rows.length === 0) notFound();
 
   const blog = mapBlog(rows[0]);
-  const headings = extractHeadings(blog.content);
   const readTime = estimateReadTime(blog.content);
 
   return (
@@ -149,54 +94,11 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           )}
 
           <div className="prose-blog mt-10">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[
-                rehypeRaw,
-                [rehypeSanitize, sanitizeSchema],
-                rehypeSlug,
-                rehypeHighlight,
-              ]}
-              components={{
-                a: (props) => (
-                  <a {...props} target="_blank" rel="noopener noreferrer" />
-                ),
-                img: (props) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    {...props}
-                    className="my-6 rounded-xl border border-white/10"
-                    alt={props.alt ?? ""}
-                  />
-                ),
-              }}
-            >
-              {blog.content}
-            </ReactMarkdown>
+            <ArticleBody content={blog.content} />
           </div>
         </div>
 
-        {headings.length > 0 && (
-          <aside className="hidden lg:block">
-            <div className="glass sticky top-28 p-5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                On this page
-              </h2>
-              <nav className="mt-3 flex flex-col gap-1.5">
-                {headings.map((heading) => (
-                  <a
-                    key={heading.id}
-                    href={`#${heading.id}`}
-                    className="text-sm leading-snug text-zinc-400 transition-colors hover:text-yellow-400"
-                    style={{ paddingLeft: `${(heading.level - 1) * 0.75}rem` }}
-                  >
-                    {heading.text}
-                  </a>
-                ))}
-              </nav>
-            </div>
-          </aside>
-        )}
+        <ArticleContents key={blog.slug} />
       </div>
     </article>
   );

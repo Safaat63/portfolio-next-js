@@ -13,6 +13,7 @@ import {
   parseWithErrors,
   type ContactInput,
 } from "@/lib/validation";
+import { importProject } from "@/lib/projectImport";
 import { slugify } from "@/lib/utils";
 import { mapMessage } from "@/lib/types";
 
@@ -127,11 +128,11 @@ export async function createProject(input: unknown): Promise<ActionResult> {
 
   try {
     await sql`
-      INSERT INTO projects (title, slug, description, content, tech_stack, live_url, github_url, image_url, featured)
-      VALUES (${title}, ${slug}, ${description}, ${content}, ${techStack}, ${liveUrl}, ${githubUrl}, ${imageUrl}, ${featured})
+      INSERT INTO projects (title, slug, description, content, tech_stack, live_url, github_url, image_url, featured, work_category, work_scope, contribution)
+      VALUES (${title}, ${slug}, ${description}, ${content}, ${techStack}, ${liveUrl}, ${githubUrl}, ${imageUrl}, ${featured}, ${parsed.data.workCategory}, ${parsed.data.workScope}, ${parsed.data.contribution})
     `;
-  } catch {
-    return { success: false, error: "A project with this slug already exists." };
+  } catch (error) {
+    return projectWriteError(error);
   }
 
   revalidatePath("/");
@@ -155,7 +156,7 @@ export async function updateProject(id: string, input: unknown): Promise<ActionR
   const imageUrl = toNullableString(parsed.data.imageUrl);
 
   try {
-    await sql`
+    const updated = await sql`
       UPDATE projects
       SET title = ${title},
           slug = ${slug},
@@ -165,17 +166,29 @@ export async function updateProject(id: string, input: unknown): Promise<ActionR
           live_url = ${liveUrl},
           github_url = ${githubUrl},
           image_url = ${imageUrl},
-          featured = ${featured}
+          featured = ${featured},
+          work_category = ${parsed.data.workCategory},
+          work_scope = ${parsed.data.workScope},
+          contribution = ${parsed.data.contribution}
       WHERE id = ${id}
+      RETURNING id
     `;
-  } catch {
-    return { success: false, error: "Another project already uses this slug." };
+    if (!updated.length) return { success: false, error: "This project no longer exists." };
+  } catch (error) {
+    return projectWriteError(error);
   }
 
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/admin/projects");
   return { success: true };
+}
+
+function projectWriteError(error: unknown): ActionResult {
+  if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+    return { success: false, error: "Another project uses this slug. Choose a different slug." };
+  }
+  return { success: false, error: "The database could not save this project. Please try again." };
 }
 
 export async function deleteProject(id: string): Promise<ActionResult> {
@@ -196,115 +209,28 @@ export async function toggleProjectFeatured(id: string, featured: boolean): Prom
   return { success: true };
 }
 
-// ==================== PROJECT PREVIEW IMAGE ====================
-
-export type PreviewImageResult =
-  | { success: true; imageUrl: string }
-  | { success: false; error: string };
-
-function isBlockedHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!host) return true;
-  if (host === "localhost" || host === "0.0.0.0" || host === "::1") return true;
-  if (host.endsWith(".local") || host.endsWith(".internal")) return true;
-  if (/^127\./.test(host)) return true;
-  if (/^10\./.test(host)) return true;
-  if (/^192\.168\./.test(host)) return true;
-  if (/^169\.254\./.test(host)) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
-  if (host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return true;
-  return false;
-}
-
-function extractMetaContent(html: string, keys: string[]): string | null {
-  const metas = html.match(/<meta\b[^>]*>/gi) ?? [];
-  for (const key of keys) {
-    for (const tag of metas) {
-      const prop = /(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase();
-      if (prop !== key) continue;
-      const content = /content\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
-      if (content && content.trim()) {
-        return content.trim().replace(/&amp;/g, "&");
-      }
-    }
-  }
-  return null;
-}
-
-export async function fetchProjectPreviewImage(liveUrl: string): Promise<PreviewImageResult> {
+export async function fetchProjectDetails(liveUrl: string) {
   await requireAdmin();
-
-  let parsed: URL;
   try {
-    parsed = new URL(liveUrl.trim());
+    return { success: true as const, details: await importProject(liveUrl) };
   } catch {
-    return { success: false, error: "Enter a valid Live URL first." };
-  }
-
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { success: false, error: "Only http and https URLs are supported." };
-  }
-  if (isBlockedHost(parsed.hostname)) {
-    return { success: false, error: "That URL is not allowed." };
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
-  try {
-    const response = await fetch(parsed.toString(), {
-      method: "GET",
-      redirect: "follow",
-      cache: "no-store",
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; PortfolioPreviewBot/1.0)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    });
-
-    if (!response.ok) {
-      return { success: false, error: `The site responded with ${response.status}.` };
-    }
-
-    const finalUrl = new URL(response.url || parsed.toString());
-    if (isBlockedHost(finalUrl.hostname)) {
-      return { success: false, error: "That URL is not allowed." };
-    }
-
-    const html = (await response.text()).slice(0, 1_000_000);
-    const raw =
-      extractMetaContent(html, [
-        "og:image:secure_url",
-        "og:image:url",
-        "og:image",
-        "twitter:image",
-        "twitter:image:src",
-      ]) ??
-      /<link\b[^>]*rel\s*=\s*["']image_src["'][^>]*href\s*=\s*["']([^"']+)["']/i.exec(html)?.[1] ??
-      null;
-
-    if (!raw) {
-      return { success: false, error: "No preview image found. Upload one manually." };
-    }
-
-    const resolved = new URL(raw.replace(/&amp;/g, "&"), finalUrl);
-    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
-      return { success: false, error: "The preview image URL is not supported." };
-    }
-
-    return { success: true, imageUrl: resolved.toString() };
-  } catch {
-    return { success: false, error: "Could not reach that URL. Upload an image manually." };
-  } finally {
-    clearTimeout(timeout);
+    return { success: false as const, error: "Could not read this public website. Check the URL or enter the details manually." };
   }
 }
 
 // ==================== BLOGS ====================
 
+function blogWriteError(error: unknown): ActionResult {
+  if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+    return { success: false, error: "That slug is already in use. Choose a different slug." };
+  }
+  return { success: false, error: "The database could not save the post. Please try again." };
+}
+
 export async function createBlog(input: unknown): Promise<ActionResult> {
-  await requireAdmin();
+  if (!(await auth())?.user) {
+    return { success: false, error: "Session expired. Sign in again in another tab, then retry." };
+  }
 
   const parsed = parseWithErrors(blogSchema, input);
   if (!parsed.success) {
@@ -313,6 +239,9 @@ export async function createBlog(input: unknown): Promise<ActionResult> {
 
   const { title, excerpt, content, tags, published } = parsed.data;
   const slug = parsed.data.slug?.trim() || slugify(title);
+  if (!slug || /[/?#%\\\s]/.test(slug) || slug === "." || slug === "..") {
+    return { success: false, error: "Enter a URL slug such as my-first-post." };
+  }
   const coverImage = toNullableString(parsed.data.coverImage);
 
   try {
@@ -320,8 +249,8 @@ export async function createBlog(input: unknown): Promise<ActionResult> {
       INSERT INTO blogs (title, slug, excerpt, content, tags, cover_image, published)
       VALUES (${title}, ${slug}, ${excerpt}, ${content}, ${tags}, ${coverImage}, ${published})
     `;
-  } catch {
-    return { success: false, error: "A blog post with this slug already exists." };
+  } catch (error) {
+    return blogWriteError(error);
   }
 
   revalidatePath("/blog");
@@ -331,7 +260,9 @@ export async function createBlog(input: unknown): Promise<ActionResult> {
 }
 
 export async function updateBlog(id: string, input: unknown): Promise<ActionResult> {
-  await requireAdmin();
+  if (!(await auth())?.user) {
+    return { success: false, error: "Session expired. Sign in again in another tab, then retry." };
+  }
 
   const parsed = parseWithErrors(blogSchema, input);
   if (!parsed.success) {
@@ -340,10 +271,13 @@ export async function updateBlog(id: string, input: unknown): Promise<ActionResu
 
   const { title, excerpt, content, tags, published } = parsed.data;
   const slug = parsed.data.slug?.trim() || slugify(title);
+  if (!slug || /[/?#%\\\s]/.test(slug) || slug === "." || slug === "..") {
+    return { success: false, error: "Enter a URL slug such as my-first-post." };
+  }
   const coverImage = toNullableString(parsed.data.coverImage);
 
   try {
-    await sql`
+    const updated = await sql`
       UPDATE blogs
       SET title = ${title},
           slug = ${slug},
@@ -353,9 +287,11 @@ export async function updateBlog(id: string, input: unknown): Promise<ActionResu
           cover_image = ${coverImage},
           published = ${published}
       WHERE id = ${id}
+      RETURNING id
     `;
-  } catch {
-    return { success: false, error: "Another blog post already uses this slug." };
+    if (!updated.length) return { success: false, error: "This post no longer exists." };
+  } catch (error) {
+    return blogWriteError(error);
   }
 
   revalidatePath("/blog");

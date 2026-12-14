@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { mapProject } from "@/lib/types";
 import { ProjectsManager } from "@/components/admin/ProjectsManager";
@@ -11,6 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminProjectsPage() {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/admin/login");
   const rows = await sql`SELECT * FROM projects ORDER BY created_at DESC`;
   const projects = rows.map(mapProject);
   const cloudName =
@@ -26,7 +30,7 @@ export default async function AdminProjectsPage() {
         homepage.
       </p>
       <div className="mt-6">
-        <ProjectsManager projects={projects} cloudName={cloudName} cloudApiKey={cloudApiKey} />
+        <ProjectsManager authorId={session.user.id} projects={projects} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );

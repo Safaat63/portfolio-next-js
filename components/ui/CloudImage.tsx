@@ -22,5 +22,7 @@ export function CloudImage(props: ImageProps) {
     );
   }
 
-  return <Image {...imageProps} alt={alt} className={className} onError={() => setFailed(true)} />;
+  const external = typeof imageProps.src === "string" && /^https?:\/\//i.test(imageProps.src)
+    && !imageProps.src.startsWith("https://res.cloudinary.com/");
+  return <Image {...imageProps} unoptimized={external || imageProps.unoptimized} alt={alt} className={className} onError={() => setFailed(true)} />;
 }

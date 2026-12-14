@@ -4,6 +4,7 @@ import { ArrowUpRight, FolderGit2, Star } from "lucide-react";
 import { GithubIcon } from "@/components/SocialIcons";
 import { GlassCard } from "@/components/ui/GlassCard";
 import type { Project } from "@/lib/types";
+import { contributionLabel } from "@/lib/contributions";
 import { isCloudinaryUrl, withTransform } from "@/lib/cloudinary";
 
 export function FeaturedProjects({ projects }: { projects: Project[] }) {
@@ -62,6 +63,14 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
               <h3 className="text-lg font-semibold text-white transition-colors group-hover:text-yellow-400">
                 {project.title}
               </h3>
+              {(project.workCategory || project.workScope) && (
+                <p className="mt-1 break-words text-xs font-medium text-yellow-300">
+                  {contributionLabel(project)}
+                </p>
+              )}
+              {project.contribution && (
+                <p className="mt-2 break-words text-sm text-zinc-200">My work · {project.contribution}</p>
+              )}
               <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-zinc-400">
                 {project.description}
               </p>

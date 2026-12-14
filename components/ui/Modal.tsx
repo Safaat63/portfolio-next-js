@@ -8,13 +8,14 @@ type ModalProps = {
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
+  closeOnBackdrop?: boolean;
 };
 
-export function Modal({ title, onClose, children, className }: ModalProps) {
+export function Modal({ title, onClose, children, className, closeOnBackdrop = true }: ModalProps) {
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md"
-      onClick={onClose}
+      onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div
         className={cn(

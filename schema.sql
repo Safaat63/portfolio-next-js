@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS projects (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE projects
+  ADD COLUMN IF NOT EXISTS work_category text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS work_scope text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS contribution text NOT NULL DEFAULT '';
+
 -- BLOGS
 CREATE TABLE IF NOT EXISTS blogs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

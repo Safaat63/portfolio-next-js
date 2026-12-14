@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { sql } from "@/lib/db";
 import { mapBlog } from "@/lib/types";
@@ -11,6 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminBlogsPage() {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/admin/login");
   const rows = await sql`SELECT * FROM blogs ORDER BY created_at DESC`;
   const blogs = rows.map(mapBlog);
   const cloudName =
@@ -22,10 +26,10 @@ export default async function AdminBlogsPage() {
     <div>
       <h2 className="text-xl font-bold text-white">Blog</h2>
       <p className="mt-1 text-sm text-slate-400">
-        Write posts in Markdown, manage drafts, and publish when ready.
+        Write, preview, and publish articles. Local drafts stay in this browser.
       </p>
       <div className="mt-6">
-        <BlogsManager blogs={blogs} cloudName={cloudName} cloudApiKey={cloudApiKey} />
+        <BlogsManager authorId={session.user.id} blogs={blogs} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );

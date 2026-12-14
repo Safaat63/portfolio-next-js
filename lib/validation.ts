@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWorkCategory, type WorkCategory } from "./contributions";
 
 const optionalUrl = z.union([z.url(), z.literal("")]).optional();
 
@@ -39,6 +40,9 @@ export const projectSchema = z.object({
   description: z.string().trim().max(1000, "Description is too long").optional().default(""),
   content: z.string().max(20000, "Content is too long").optional().default(""),
   techStack: z.array(z.string().trim().max(50)).max(30).optional().default([]),
+  workCategory: z.custom<WorkCategory>(isWorkCategory, "Choose or enter an IT category.").default(""),
+  workScope: z.enum(["", "full", "partial"]).default(""),
+  contribution: z.string().trim().max(400).default(""),
   liveUrl: optionalUrl,
   githubUrl: optionalUrl,
   imageUrl: optionalUrl,
@@ -58,7 +62,7 @@ export const blogSchema = z.object({
     .max(400, "Excerpt is too long")
     .optional()
     .default(""),
-  content: z.string().min(1, "Content is required").max(200000, "Content is too long"),
+  content: z.string().min(1, "Content is required").max(200000, "Article HTML exceeds 200,000 characters. Upload pasted images with the file button or shorten the article."),
   tags: z.array(z.string().trim().max(50)).max(20).optional().default([]),
   coverImage: optionalUrl,
   published: z.boolean().optional().default(false),

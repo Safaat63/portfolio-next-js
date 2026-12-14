@@ -22,8 +22,8 @@ export function formatDate(date: Date | string): string {
   });
 }
 
-export function estimateReadTime(content: string): number {
-  const words = content
+export function countWords(content: string): number {
+  return content
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]*>/g, " ")
@@ -36,5 +36,8 @@ export function estimateReadTime(content: string): number {
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
+}
+
+export function estimateReadTime(content: string): number {
+  return Math.max(1, Math.round(countWords(content) / 200));
 }
