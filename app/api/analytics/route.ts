@@ -23,6 +23,7 @@ const viewSchema = z.object({
   scenes: z.array(z.object({ name: tag, seconds: count, fps: count.max(300), manual: z.boolean() })).max(32),
 });
 
+const basicSchema=viewSchema.pick({view:true,path:true,revision:true,state:true}).extend({basic:z.literal(true)}).strict();
 const empty = () => new Response(null, { status: 204 });
 function excluded(req: Request) {
   return req.headers.get("sec-gpc")==="1" || req.headers.get("dnt")==="1" ||
@@ -30,11 +31,13 @@ function excluded(req: Request) {
 }
 
 export async function GET(req: Request) {
-  let enabled = false;
+  const status=(reason:string)=>Response.json({enabled:reason==="enabled",reason},
+    {headers:{"Cache-Control":"private, no-store"}});
   try {
-    if (!excluded(req) && !(await auth())?.user) enabled = (await settings()).enabled;
-  } catch { /* Analytics stays off until migrated. */ }
-  return Response.json({ enabled }, { headers: { "Cache-Control": "private, no-store" } });
+    if(excluded(req))return status("excluded");
+    if((await auth())?.user)return status("signed-in");
+    return status((await settings()).enabled?"enabled":"paused");
+  } catch { return status("unavailable"); }
 }
 
 export async function POST(req: Request) {
@@ -44,22 +47,37 @@ export async function POST(req: Request) {
   }
   const size = Number(req.headers.get("content-length"));
   if (!size || size > 16384) return new Response(null,{status:413});
-  const parsed = viewSchema.safeParse(await req.json().catch(()=>null));
+  const parsed = z.union([basicSchema,viewSchema]).safeParse(await req.json().catch(()=>null));
   if (!parsed.success) return new Response(null,{status:400});
   if ((await auth())?.user) return empty();
-  const { view, visitor, session, path, revision, width, touch, ...stats } = parsed.data;
-  const details: Details = { ...stats, ...platform(req.headers.get("user-agent") || "", width, touch), ...locationFrom(req.headers) };
+  const {view,path,revision}=parsed.data;
+  // A basic view has no reusable browser or session identifier.
+  const visitor="visitor" in parsed.data?parsed.data.visitor:view;
+  const session="session" in parsed.data?parsed.data.session:view;
+  let details:Details;
+  if("basic" in parsed.data){
+    details={basic:true,state:parsed.data.state,active:0,depth:0,attention:[],events:[],heat:[],scenes:[],vitals:{},
+      device:"",os:"",browser:"",city:"",country:"",referrer:"",language:"",zone:"",screen:"",source:"",medium:"",campaign:""};
+  }else{
+    const {active,depth,state,events,heat,attention,vitals,scenes,referrer,language,zone,screen,source,medium,campaign,width,touch}=parsed.data;
+    details={active,depth,state,events,heat,attention,vitals,scenes,referrer,language,zone,screen,source,medium,campaign,
+      ...platform(req.headers.get("user-agent") || "", width, touch), ...locationFrom(req.headers)};
+  }
   try {
     // Every update is a cumulative snapshot. Late beacons cannot double count time.
-    await db`
+    const saved=await db`
       INSERT INTO analytics_views (id, visitor, session_id, path, revision, details)
       SELECT ${view}, ${visitor}, ${session}, ${path}, ${revision}, ${JSON.stringify(details)}::text::jsonb
       FROM analytics_settings WHERE enabled AND id
       ON CONFLICT (id) DO UPDATE SET seen = now(), revision = excluded.revision, details = excluded.details
       WHERE analytics_views.visitor = excluded.visitor AND analytics_views.session_id = excluded.session_id
         AND analytics_views.path = excluded.path AND analytics_views.revision < excluded.revision
+      RETURNING id
     `;
-    if (revision===1) await cleanup();
-    return empty();
-  } catch { return new Response(null,{status:503}); }
+    if (revision===1 && saved.length) await cleanup().catch(()=>console.error("Analytics cleanup failed"));
+    return new Response(null,{status:204,headers:{"X-Analytics-Recorded":saved.length?"1":"0"}});
+  } catch (error) {
+    console.error("Analytics write failed",(error as {code?:string}).code);
+    return new Response(null,{status:503});
+  }
 }

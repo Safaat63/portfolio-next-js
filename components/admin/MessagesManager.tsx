@@ -6,7 +6,7 @@ import { folders, pageSize, stages, views, type Inbox, type Reply, type Thread, 
 import "./inbox.css";
 
 type Draft = { body:string; key:string };
-type Conversation = { message: Thread; replies: Reply[] };
+type Conversation = { message: Thread; replies: Reply[]; testSender:boolean; gmail:boolean; syncError:boolean };
 const date = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const when = (s:string)=>date.format(new Date(s));
 const reason = (e:unknown)=>e instanceof Error ? e.message : "Please try again.";
@@ -19,7 +19,8 @@ async function request<T>(data:object,signal?:AbortSignal):Promise<T> {
 const empty:Inbox={items:[],ready:false,total:0,latest:"",unread:0};
 const iconSize=16;
 
-export function MessagesManager({authorId}:{authorId:string}) {
+export function MessagesManager({authorId,gmailState,result}:{authorId:string;gmailState:"setup"|"connect"|"connected";result?:string}) {
+  const [settings,setSettings]=useState(!!result);
   const storageKey="inbox-drafts:"+authorId;
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
   const [recovered,setRecovered]=useState(false);
@@ -112,11 +113,13 @@ export function MessagesManager({authorId}:{authorId:string}) {
   useEffect(()=>{
     if(!id)return;
     const ctrl=new AbortController();
-    request<Conversation>({type:"thread",id},ctrl.signal).then(data=>{
+    const reloadThread=()=>request<Conversation>({type:"thread",id},ctrl.signal).then(data=>{
       if(!ctrl.signal.aborted)setThread(data);
     }).catch(e=>{if(!ctrl.signal.aborted)setProblem(reason(e));});
-    return ()=>ctrl.abort();
-  },[id,revision]);
+    void reloadThread();
+    const timer=gmailState==="connected"?setInterval(()=>{if(!document.hidden)void reloadThread();},60000):undefined;
+    return ()=>{ctrl.abort();clearInterval(timer);};
+  },[id,revision,gmailState]);
   useEffect(()=>{
     if(writing)textarea.current?.focus();
   },[writing,current?.id]);
@@ -171,8 +174,14 @@ export function MessagesManager({authorId}:{authorId:string}) {
       <label className="mail-width ml-auto items-center gap-2 text-xs text-zinc-400">List width
         <input type="range" className="w-24 accent-yellow-400" min={28} max={46} value={listWidth} onChange={event=>setListWidth(event.target.valueAsNumber)} />
       </label>
+      <button className="text-xs text-yellow-300" aria-expanded={settings} onClick={()=>setSettings(!settings)}>{gmailState==="connected"?"Gmail ✓":"Gmail"}</button>
       <button className="mail-icon" title="Refresh inbox" aria-label="Refresh inbox" onClick={()=>{setProblem("");refresh();}}><RefreshCw size={16} className={loading?"animate-spin":""}/></button>
     </div>
+    {settings && <div className="mail-note">
+      {gmailState==="setup"?<span>Enable Gmail API in <a className="underline" target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Google Cloud</a>. Configure GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET on the server. Use this site’s /api/admin/gmail as the redirect URI.</span>:
+        <><span>{result==="failed"?"Connection failed. Choose your configured contact account and grant both permissions.":gmailState==="connected"?"Gmail connected. Open a conversation to sync its replies.":"Connect your contact mailbox to send replies and read linked conversations."}</span>
+          <a className="underline" href="/api/admin/gmail?start=1">{gmailState==="connected"?"Reconnect":"Connect Gmail"}</a></>}
+    </div>}
     {!loading && !listError && !list.ready && <div className="mail-note">
       <span>Enable folders, lead tracking and saved replies on this database. Existing messages stay intact.</span>
       <button disabled={!!busy} onClick={()=>run("install",{},"Inbox features enabled.")}>Enable inbox features</button>
@@ -244,8 +253,9 @@ export function MessagesManager({authorId}:{authorId:string}) {
                 </select>
               </label>}
               <p className="my-5 whitespace-pre-wrap border-t border-white/10 pt-5 text-sm leading-7 text-zinc-200">{current.message}</p>
+              {thread.syncError&&<p role="alert" className="text-sm text-amber-300">Gmail sync failed. Showing saved messages. Refresh or reconnect Gmail.</p>}
               {thread.replies.map(reply=><article key={reply.id} className="mt-4 rounded-xl border border-yellow-400/15 bg-yellow-400/[.035] p-4">
-                <header className="flex flex-wrap items-center gap-2 text-xs text-zinc-400"><strong className="text-white">You</strong>{when(reply.createdAt)}
+                <header className="flex flex-wrap items-center gap-2 text-xs text-zinc-400"><strong className="text-white">{reply.status==="received"?current.name:"You"}</strong>{when(reply.createdAt)}
                   <span className="capitalize text-yellow-300">{reply.status.replaceAll("_"," ")}</span>
                   {reply.tracked&&<button className="underline" disabled={!!busy} onClick={()=>run("status",{id:reply.id},"Delivery status refreshed.")}>Check delivery</button>}
                 </header>
@@ -262,11 +272,16 @@ export function MessagesManager({authorId}:{authorId:string}) {
                   </div>
                   <textarea id="reply-body" ref={textarea} value={draft?.body||""} disabled={!!busy} onChange={e=>saveDraft(e.target.value)} maxLength={5000}
                     placeholder="Write a reply…" className="input-field block resize-y" rows={4}/>
+                  {thread.testSender && <p className="text-xs leading-5 text-yellow-200">
+                    Resend is in test mode. <a className="underline" target="_blank" rel="noopener noreferrer" href="https://resend.com/domains">Verify a domain</a> and set RESEND_FROM_EMAIL to enable direct replies. For now, send from your email app. This draft stays here and delivery won’t be tracked.
+                  </p>}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-zinc-400">{draft&&!unsafe?"Saved locally · ":""}{draft?.body.length||0}/5000</span>
                     <div className="flex items-center gap-2">
                       <button className="mail-icon" title="Discard draft" aria-label="Discard draft" disabled={!!busy||!draft} onClick={()=>{if(confirm("Discard this local reply draft?"))saveDraft("");}}><Trash2 size={16}/></button>
-                      <button className="btn-primary !px-4 !py-2" disabled={!!busy||!draft?.body.trim()} onClick={()=>run("send",{id,key:draft.key,body:draft.body},"Reply accepted by the email provider.")}><Send size={15}/>{busy==="send"?"Sending…":"Send reply"}</button>
+                      {thread.testSender ?
+                        <a className="btn-primary !px-3 !py-2" href={"mailto:"+encodeURIComponent(current.email).replace("%40","@")+"?subject="+encodeURIComponent("Re: "+current.subject.replace(/[\r\n]/g," "))+"&body="+encodeURIComponent(draft?.body||"")}>Open email app</a> :
+                        <button className="btn-primary !px-4 !py-2" disabled={!!busy||!draft?.body.trim()} onClick={()=>run("send",{id,key:draft.key,body:draft.body},thread.gmail?"Sent through Gmail.":"Reply accepted by the email provider.")}><Send size={15}/>{busy==="send"?"Sending…":"Send reply"}</button>}
                     </div>
                   </div>
                 </div>:<button className="btn-primary !py-2" disabled={!!busy} onClick={()=>{setWriting(true);reader.current?.scrollTo({top:reader.current.scrollHeight});}}><ReplyIcon size={16}/>{draft?"Resume draft":"Reply"}</button>}

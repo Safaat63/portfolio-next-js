@@ -19,7 +19,7 @@ export type ClientView = Stats & {
   language: string; zone: string; screen: string; width: number; touch: boolean;
 };
 export type Details = Omit<ClientView, "view" | "visitor" | "session" | "path" | "revision" | "width" | "touch"> & {
-  country: string; city: string; device: string; os: string; browser: string;
+  basic?:boolean; country: string; city: string; device: string; os: string; browser: string;
   latitude?: number; longitude?: number;
 };
 export type Visit = {

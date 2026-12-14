@@ -49,7 +49,7 @@ export function Bars({rows}:{rows:Report["actions"]}) {
 }
 
 export function Trend({daily,from,to}:{daily:Report["daily"];from:string;to:string}) {
-  const [metric,setMetric]=useState<"visitors"|"views">("visitors");
+  const [metric,setMetric]=useState<"visitors"|"views">("views");
   const [index,setIndex]=useState<number>();
   const start=Date.parse(from), count=(Date.parse(to)-start)/DAY+1;
   if (!daily.length || !Number.isFinite(count) || count<1 || count>366) return <Empty/>;

@@ -4,10 +4,19 @@ const choice = "portfolio.analytics.choice";
 const visitorKey = "portfolio.analytics.visitor";
 const sessionKey = "portfolio.analytics.session";
 const timeout = 1800000;
+// randomUUID requires a secure context. Phones testing a LAN HTTP address
+// still have access to the browser's cryptographic random number generator.
+function uuid() {
+  if (typeof crypto.randomUUID==="function") return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  return Array.from(bytes,(b,i)=>([4,6,8,10].includes(i)?"-":"")+b.toString(16).padStart(2,"0")).join("");
+}
 function identifier() {
   const saved = localStorage.getItem(visitorKey);
   if (saved && Date.now()-Number(saved.slice(37)) < 90*86400000) return saved.slice(0,36);
-  const id = crypto.randomUUID();
+  const id = uuid();
   localStorage.setItem(visitorKey, id+"."+Date.now());
   return id;
 }
@@ -15,16 +24,19 @@ function tag(key: string) {
   const value = new URLSearchParams(location.search).get("utm_"+key) || "";
   return /^[\p{L}\p{N} ._+-]{1,60}$/u.test(value) ? value : "";
 }
-function attribution() {
-  const saved = sessionStorage.getItem(sessionKey);
-  const last = saved && JSON.parse(saved);
+type Origin = {session:string;time:number;referrer:string;source:string;medium:string;campaign:string};
+let temporary:Origin|undefined;
+export function forgetSession(){temporary=undefined;}
+function attribution(automatic:boolean):Origin {
+  const saved = automatic ? null : sessionStorage.getItem(sessionKey);
+  const last:Origin|undefined = automatic ? temporary : saved ? JSON.parse(saved) : undefined;
   if (last && Date.now()-last.time < timeout) return last;
   let referrer = "";
   if (document.referrer) {
     const ref = new URL(document.referrer);
     if (ref.hostname !== location.hostname) referrer = ref.hostname.slice(0,120);
   }
-  return { session: crypto.randomUUID(), referrer, source: tag("source"), medium: tag("medium"), campaign: tag("campaign") };
+  return { session: uuid(), time:Date.now(), referrer, source: tag("source"), medium: tag("medium"), campaign: tag("campaign") };
 }
 
 function clickAction(el: Element): [Action, string?] | undefined {
@@ -48,12 +60,13 @@ function clickAction(el: Element): [Action, string?] | undefined {
   return ["Internal link"];
 }
 
-export function recordPage(pathname: string, initialVitals: Measurements) {
+export function recordPage(pathname: string, initialVitals: Measurements, onResult:(ok:boolean)=>void, automatic=false) {
   const decoded = decodeURIComponent(pathname);
   const path = document.querySelector("[data-not-found]") || !/^\/(?:about|contact|blog|projects|(?:blog|projects)\/[\p{L}\p{N}\p{M}_.-]+)?$/u.test(decoded) ? "/404" : decoded;
-  const origin = attribution();
+  const origin = attribution(automatic);
+  if(automatic)temporary=origin;
   const data: ClientView = {
-    view: crypto.randomUUID(), visitor: identifier(), session: origin.session, path, revision: 0,
+    view: uuid(), visitor: automatic?origin.session:identifier(), session: origin.session, path, revision: 0,
     source: origin.source, medium: origin.medium, campaign: origin.campaign, referrer: origin.referrer,
     language: navigator.language, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
     screen: screen.width+"×"+screen.height, width: innerWidth, touch: navigator.maxTouchPoints>0,
@@ -99,20 +112,28 @@ export function recordPage(pathname: string, initialVitals: Measurements) {
     data.depth=Math.max(data.depth,Math.min(100,Math.floor((scrollY+innerHeight)*100/height)));
   }
   function send(final=false) {
-    if (localStorage.getItem(choice)!=="yes") return;
-    if (data.state==="active") sessionStorage.setItem(sessionKey, JSON.stringify({...origin,time:Date.now()}));
+    const preference=localStorage.getItem(choice);
+    if (preference==="no" || (!automatic && preference!=="yes")) return;
+    if (data.state==="active") {
+      origin.time=Date.now();
+      if (!automatic) sessionStorage.setItem(sessionKey,JSON.stringify(origin));
+    }
     data.revision++;
     lastSent=Date.now();
     const body=JSON.stringify(data);
     if (final && navigator.sendBeacon?.("/api/analytics",new Blob([body],{type:"application/json"}))) return;
-    void fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{});
+    const revision=data.revision;
+    void fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true})
+      .then(r=>r.ok && r.headers.get("X-Analytics-Recorded")==="1",()=>false)
+      .then(ok=>{if(!abort.signal.aborted && revision===data.revision)onResult(ok);});
   }
   function activity() {
     const now=Date.now();
     if (now-input>timeout) {
-      origin.session=crypto.randomUUID();
+      origin.session=uuid();
       data.session=origin.session;
-      data.view=crypto.randomUUID();
+      if(automatic)data.visitor=origin.session;
+      data.view=uuid();
       data.revision=active=data.active=sceneTime=data.depth=0;
       scene=undefined;
       data.scenes=[]; data.events=[]; data.heat=[]; data.vitals={};

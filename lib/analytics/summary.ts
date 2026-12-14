@@ -8,8 +8,8 @@ export async function contentTraffic(section:"blog"|"projects") {
   const days=Array.from({length:7},(_,i)=>dateKey(now-(6-i)*DAY));
   try {
     const rows=await db`
-      SELECT path, count(*)::int AS views, count(DISTINCT visitor)::int AS visitors,
-        round(avg((details->>'active')::int))::int AS average,
+      SELECT path, count(*)::int AS views, count(DISTINCT visitor) FILTER (WHERE visitor<>session_id AND NOT (details ? 'basic'))::int AS visitors,
+        COALESCE(round(avg((details->>'active')::int) FILTER (WHERE NOT (details ? 'basic'))),0)::int AS average,
         array_agg(to_char(started AT TIME ZONE 'Asia/Dhaka','YYYY-MM-DD')) AS days
       FROM analytics_views WHERE started >= ${new Date(days[0]+"T00:00:00+06:00")}
         AND path LIKE ${"/"+section+"/%"} GROUP BY path
@@ -25,8 +25,8 @@ export async function contentTraffic(section:"blog"|"projects") {
 export async function weekSummary() {
   try {
     const [row]=await db`
-      SELECT count(*)::int AS views, count(DISTINCT visitor)::int AS visitors,
-        count(DISTINCT session_id)::int AS sessions,
+      SELECT count(*)::int AS views, count(DISTINCT visitor) FILTER (WHERE visitor<>session_id AND NOT (details ? 'basic'))::int AS visitors,
+        count(DISTINCT session_id) FILTER (WHERE NOT (details ? 'basic'))::int AS sessions,
         count(DISTINCT visitor) FILTER (WHERE seen>now()-interval '45 seconds' AND details->>'state'='active')::int AS online
       FROM analytics_views WHERE started >= now()-interval '7 days'
     `;

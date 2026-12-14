@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AuthError } from "next-auth";
 import { signIn, signOut, auth } from "@/auth";
 import { sql, editorSql } from "@/lib/db";
+import { connected, gmailSend } from "@/lib/gmail";
 import { sendEmail, contactAlertHtml } from "@/lib/resend";
 import {
   contactSchema,
@@ -92,11 +93,13 @@ export async function submitContact(prevState: ContactState, formData: FormData)
 
   const { name, email, subject, message } = parsed.data;
 
+  let id:string;
   try {
-    await sql`
+    const [saved] = await editorSql`
       INSERT INTO messages (name, email, subject, message)
-      VALUES (${name}, ${email}, ${subject}, ${message})
+      VALUES (${name}, ${email}, ${subject}, ${message}) RETURNING id
     `;
+    id=saved.id;
   } catch {
     return { error: "We could not save your message right now. Please try again in a moment." };
   }
@@ -104,14 +107,15 @@ export async function submitContact(prevState: ContactState, formData: FormData)
   const recipient = process.env.CONTACT_EMAIL_RECIPIENT;
   if (recipient) {
     try {
-      await sendEmail({
+      if(await connected())await gmailSend({id,name,email,subject,message});
+      else await sendEmail({
         to: recipient,
         subject: `New contact message: ${subject}`,
         html: contactAlertHtml({ name, email, subject, message }),
         replyTo: email,
       });
     } catch {
-      // Email alert is best-effort; the message is already persisted.
+      console.error("Contact notification failed. The inquiry was saved.",id);
     }
   }
 

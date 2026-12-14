@@ -4,6 +4,16 @@
 }
 .main-links { display: flex; align-items: center; gap: clamp(4px, 1.5vw, 28px); }
 .main-links .btn-primary { margin-left: 1rem; }
+@media (min-width: 900px) {
+  .main-links.admin-present { margin-left: auto; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .main-links.admin-present { gap: 4px; }
+  .main-links.admin-present .btn-primary { margin-left: 0; }
+}
+@media (min-width: 420px) and (max-width: 899px) {
+  .portfolio-width > a[href="/admin"] { padding-inline: 12px; }
+}
 .intro {
   display: grid;
   grid-template-columns: 1.15fr 1fr;

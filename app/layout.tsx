@@ -68,6 +68,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="icon" type="image/png" sizes="96x96" href="/icon1.png?portfolio=e6be27715d" />
         <meta name="apple-mobile-web-app-title" content="Safaat Munazat" />
       </head>
       <body

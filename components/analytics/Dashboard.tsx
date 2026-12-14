@@ -13,7 +13,7 @@ const button="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg 
 type Config={enabled:boolean;retention:number};
 type ResponseData={config:Config;limited:boolean;partial:boolean;report:Report};
 type Live=ReturnType<typeof liveRows>;
-const labels={visitors:"Unique browsers",sessions:"Sessions",views:"Page views",engaged:"Active / session",returning:"Returning browsers",bounce:"Bounce rate",submissions:"Inquiries",conversion:"Conversion rate"};
+const labels={visitors:"Opted-in browsers",sessions:"Sessions",views:"Page views",engaged:"Active / session",returning:"Returning browsers",bounce:"Bounce rate",submissions:"Inquiries",conversion:"Conversion rate"};
 
 function download(data:ResponseData,from:string,to:string,csv:boolean) {
   const rows=data.report.pages;
@@ -38,8 +38,8 @@ function Preferences({config,refresh}:{config:Config;refresh:()=>void}) {
       setStatus("Preferences saved.");refresh();
     } catch {setStatus("Could not save preferences.");}
   }
-  return <Panel title="Collection and retention" description="Only consenting visits are counted. Signed-in admins, known bots and privacy opt-outs are excluded.">
-    <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-yellow-400" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Allow analytics after consent</label>
+  return <Panel title="Collection and retention" description="Activity is measured automatically. Recognizing returning browsers requires opt-in. Signed-in admins, known bots and privacy opt-outs are excluded.">
+    <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-yellow-400" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Enable automatic activity analytics</label>
     <label className="my-5 flex flex-wrap items-center gap-3 text-sm">Retain visits for
       <select value={days} className={button} onChange={e=>setDays(Number(e.target.value))}>{[30,90,180,365].map(n=><option key={n} value={n}>{n} days</option>)}</select>
     </label>
@@ -86,8 +86,21 @@ export default function Dashboard() {
     finally { setInstalling(false); }
   }
   const [version,setVersion]=useState(0);
+  const [updated,setUpdated]=useState("");
   const [pageFilter,setPageFilter]=useState("All");
   const refresh=()=>setVersion(v=>v+1);
+  useEffect(()=>{
+    if(setup || period==="Custom" || period==="Yesterday")return;
+    function update(){
+      if(document.hidden)return;
+      const dates=range(period);
+      if(dates[1]!==to)setDates(dates);
+      refresh();
+    }
+    const timer=setInterval(update,60000);
+    document.addEventListener("visibilitychange",update);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",update);};
+  },[period,to,setup]);
   useEffect(()=>{
     const ctrl=new AbortController();
     setError("");
@@ -97,7 +110,8 @@ export default function Dashboard() {
       if(ctrl.signal.aborted)return;
       setSetup(Boolean(value.setup));
       if(!r.ok) throw Error(value.error);
-      if(!ctrl.signal.aborted)setData(value);
+      setData(value);
+      setUpdated(new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"}));
     }).catch(e=>{if(!ctrl.signal.aborted)setError(e.message);});
     return ()=>ctrl.abort();
   },[from,to,version]);
@@ -121,7 +135,7 @@ export default function Dashboard() {
   return <div className="min-w-0 space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h2 className="text-2xl font-bold tracking-tight">Visitor analytics</h2>
-      <p className="mt-1 text-xs text-zinc-400">Bangladesh time · UTC+6 · Opted-in browsers</p></div>
+      <p className="mt-1 text-xs text-zinc-400">Bangladesh time · UTC+6 · Automatic activity analytics{updated && !error && " · Reports updated "+updated}</p></div>
       <button className={button} onClick={()=>setTab("Live")}><Activity size={16} className="text-emerald-400"/>{live?.filter(v=>v.state==="active").length??"—"} active now</button>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -140,10 +154,18 @@ export default function Dashboard() {
       <button className="btn-primary" type="button" disabled={installing} onClick={install}>{installing?"Installing…":"Install analytics"}</button>
     </Panel>}
     {!data && !error && <p role="status">Loading reports…</p>}
-    {tab==="Search" && <SearchReport/>}
+    <div hidden={tab!=="Search"}><SearchReport/></div>
     {data && r && !error && <>
       {!data.config.enabled && <p className="text-sm text-amber-200">Collection is paused.</p>}
+      {data.config.enabled && !r.now.views && (tab==="Live" || tab==="Overview") &&
+        <p className="rounded-xl border border-white/10 p-4 text-sm leading-6 text-zinc-300">
+          No recorded views in this period. Activity measurement is on by default.
+          Signed-in admins, browsers with Do Not Track or Global Privacy Control, and visitors who turned off analytics are excluded.
+          Live refreshes every 20 seconds. Current reports refresh every minute.
+        </p>}
       {(data.partial || data.limited) && <p className="text-sm text-amber-200">{data.limited?"Showing the latest 10,000 views across both periods. Comparisons may be incomplete.":"The selected range and comparison exceed the retention window."}</p>}
+      {["Visitors","Traffic","Interactions","Heatmaps","Conversions","Geography","Performance"].includes(tab) && !r.now.sessions &&
+        <p className="text-sm text-zinc-400">No activity sessions in this period. Older page-only counts have no activity details.</p>}
       {tab==="Overview" && <>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{(Object.keys(labels) as (keyof typeof labels)[]).map(k=>{
           const n=r.now[k],b=r.before[k],delta=b?Math.round((n-b)/b*100):null;
@@ -151,17 +173,17 @@ export default function Dashboard() {
             <p className="text-xs text-zinc-300">{labels[k]}</p><p className="my-2 break-words text-2xl font-bold tabular-nums">{k==="engaged"?Math.floor(n/60)+"m "+n%60+"s":n.toLocaleString("en")+(k==="bounce"||k==="conversion"?"%":"")}</p>
             <p className="text-xs text-zinc-400">{delta===null?"No baseline":(delta>0?"+":"")+delta+"% vs prior"}</p>
           </div>})}</div>
-        <p className="text-xs leading-5 text-zinc-400">Compared with the preceding equal period. Bounce means a single page under 10 active seconds without an inquiry. A conversion is a session with a successful contact submission.</p>
+        <p className="text-xs leading-5 text-zinc-400">Page views include anonymous visits. Sessions include temporary visits. Unique and returning browser counts only include visitors who allow a persistent ID. Compared with the preceding equal period. Bounce means a single page under 10 active seconds without an inquiry. A conversion is a session with a successful contact submission.</p>
         <Panel title="Daily traffic"><Trend daily={r.daily} from={from} to={to}/></Panel>
         <div className={grid}>{chart("Top sources · sessions",r.topSources)}{chart("Most active pages · seconds",r.pages.map(p=>({label:p.path,value:p.total})))}</div>
         <Panel title="Insights and alerts">{r.insights.length?r.insights.map(i=><p className="mb-3 border-l-2 border-yellow-400 pl-3 text-sm leading-6 text-zinc-200" key={i}>{i}</p>):<Empty/>}</Panel>
       </>}
-      {tab==="Live" && <Panel title="Live visitors" description="Most recent activity per browser in the last 90 seconds. Refreshes every 20 seconds, independent of the date filter.">{live?<Table rows={live}/>:<p>Live data unavailable.</p>}</Panel>}
+      {tab==="Live" && <Panel title="Live visitors" description="Empty when no recent pages are visible. Temporary sessions are counted separately after a full reload. Refreshes every 20 seconds, independent of the date filter.">{live?<Table rows={live}/>:<p>Live data unavailable.</p>}</Panel>}
       {tab==="Visitors" && <><Journeys visits={r.journeys}/><Panel title="Devices" description="Average active seconds per view and 75th percentile LCP in milliseconds."><Table rows={r.devices}/></Panel><div className={grid}>
         {chart("Browsers",r.browsers)}{chart("Operating systems",r.systems)}{chart("Screen sizes",r.screens)}{chart("Languages",r.languages)}{chart("Time zones",r.zones)}
       </div></>}
-      {tab==="Geography" && <><Panel title="Approximate locations"><Geography locations={r.locations}/></Panel><Panel title="Countries"><Table rows={r.countries}/></Panel>{chart("Cities",r.cities)}</>}
-      {tab==="Traffic" && <div className={grid}><div className="xl:col-span-2"><Panel title="Acquisition and inquiries" description="Average active seconds per session and sessions with an inquiry."><Table rows={r.sources}/></Panel></div>{chart("Sources",r.topSources)}{chart("Referring domains",r.referrers)}{chart("Source / medium / campaign",r.campaigns)}</div>}
+      {tab==="Geography" && <><Panel title="Approximate locations" description="Location requires a configured trusted Cloudflare or Vercel proxy. Unknown means no usable location was supplied."><Geography locations={r.locations}/></Panel><Panel title="Countries"><Table rows={r.countries}/></Panel>{chart("Cities",r.cities)}</>}
+      {tab==="Traffic" && <div className={grid}><div className="xl:col-span-2"><Panel title="Acquisition and inquiries" description="Campaigns require tagged links such as ?utm_source=newsletter&utm_medium=email&utm_campaign=launch. Direct visits may have no referrer. The table shows average active seconds per session and sessions with an inquiry."><Table rows={r.sources}/></Panel></div>{chart("Sources",r.topSources)}{chart("Referring domains",r.referrers)}{chart("Source / medium / campaign",r.campaigns)}</div>}
       {tab==="Pages" && <>
         <Panel title="Content engagement" description="Total and average active seconds, average depth %, completion % (90% depth and 10 active seconds), assisted inquiries, prior views and LCP in ms. Select a column to sort.">
           <select aria-label="Content type" className={button+" mb-4"} value={pageFilter} onChange={e=>setPageFilter(e.target.value)}><option>All</option><option>Articles</option><option>Projects</option></select>
@@ -169,17 +191,17 @@ export default function Dashboard() {
         </Panel>{chart("Scroll milestones · views",r.milestones)}
       </>}
       {tab==="Interactions" && <>{chart("Interaction counts",r.actions)}
-        <Panel title="Animation performance" description="Views, manual selections, average visible seconds, views shorter than five seconds, recorded FPS and samples below 20 FPS."><Table rows={r.scenes}/></Panel>
+        <Panel title="Animation performance" description="Only the homepage has a hero animation. Views, manual selections, average visible seconds, views shorter than five seconds, recorded FPS and samples below 20 FPS."><Table rows={r.scenes}/></Panel>
         <Panel title="Actions by page" description="Dead clicks indicate possible clicks on noninteractive areas. Three nearby clicks in quick succession count as rapid clicks."><Table rows={r.byPage}/></Panel>
       </>}
       {tab==="Heatmaps" && <Panel title="Activity by page depth" description="Approximate zones across the page, grouped by device. Attention estimates time at the center of the viewport. Form clicks are excluded."><Heatmap rows={r.heat}/></Panel>}
       {tab==="Conversions" && <>
         {chart("Project inquiry funnel · sequential sessions",r.funnel)}
-        <Panel title="Assisted inquiries" description="Sessions with an inquiry on or after this page. One inquiry may involve multiple pages.">
+        <Panel title="Assisted inquiries" description="The funnel requires a project detail page followed by Contact and a successful form submission. The table credits sessions with an inquiry on or after each page. One inquiry may involve multiple pages.">
           <Table rows={r.pages.map(p=>({page:p.path,views:p.views,inquiries:p.leads}))}/>
         </Panel>
       </>}
-      {tab==="Performance" && <><Panel title="Real visitor performance" description="75th percentile of available measurements. Timings in milliseconds, CLS is unitless. Metrics require supported browsers and may be unavailable before consent."><Table rows={r.vitals}/></Panel>
+      {tab==="Performance" && <><Panel title="Real visitor performance" description="Page load metrics come from full page loads. Navigating between pages inside the site may produce no new sample. A dash means no measurement. 75th percentile of available measurements. Timings in milliseconds, CLS is unitless. Metrics require supported browsers."><Table rows={r.vitals}/></Panel>
         {chart("Technical issues",r.errors)}
         <Panel title="Page load times"><Table rows={r.pages.map(p=>({path:p.path,views:p.views,"LCP (ms)":p.lcp}))}/></Panel>
       </>}

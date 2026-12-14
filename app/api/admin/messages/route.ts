@@ -1,3 +1,4 @@
+import { connected, gmailSend, syncGmail } from "@/lib/gmail";
 import { auth } from "@/auth";
 import { editorSql as db, type Row } from "@/lib/db";
 import { folders, stages, views, pageSize, type Thread } from "@/lib/inbox";
@@ -28,12 +29,15 @@ function thread(row:Row):Thread {
     stage:(row.lead_stage || "New lead") as Thread["stage"], starred:!!row.starred, replied:!!row.replied};
 }
 const accepted = db`EXISTS(SELECT 1 FROM message_replies r WHERE r.message_id=m.id AND r.provider_id IS NOT NULL)`;
+const testSender = !process.env.RESEND_FROM_EMAIL?.trim() || /@resend\.dev>?\s*$/i.test(process.env.RESEND_FROM_EMAIL);
 
 async function send(id:string,key:string,body:string) {
   const [row]=await db`SELECT * FROM messages WHERE id=${id} AND folder IN ('Inbox','Archived')`;
   if(!row) return error("Restore this conversation before replying.",409);
   const message=mapMessage(row);
-  if (!process.env.RESEND_API_KEY) return error("Email delivery is not configured. Your draft is safe.",503);
+  const gmail=await connected();
+  if (!gmail && !process.env.RESEND_API_KEY) return error("Email delivery is not configured. Your draft is safe.",503);
+  if (!gmail && testSender) return error("Visitor replies require a verified Resend sender. Open your draft in your email app instead.",403);
   // Reserve the send before calling the provider. A repeated request cannot deliver twice.
   const reserved=await db`
     INSERT INTO message_replies (id,message_id,body) VALUES (${key},${id},${body})
@@ -46,7 +50,7 @@ async function send(id:string,key:string,body:string) {
   }
   let providerId:string;
   try {
-    const result=await sendEmail({
+    const result=gmail?{id:await gmailSend(message,body)}:await sendEmail({
       to:message.email,subject:"Re: "+message.subject,replyTo:process.env.ADMIN_EMAIL,
       idempotencyKey:"inbox/"+key,
       html:replyEmailHtml({reply:body,originalName:message.name,originalEmail:message.email,originalSubject:message.subject,originalMessage:message.message}),
@@ -59,7 +63,7 @@ async function send(id:string,key:string,body:string) {
   }
   try {
     await db.begin(async tx=>{
-      await tx`UPDATE message_replies SET status='accepted',provider_id=${providerId} WHERE id=${key}`;
+      await tx`UPDATE message_replies SET status=${gmail?'sent':'accepted'},provider_id=${providerId} WHERE id=${key}`;
       await tx`UPDATE messages SET read=true WHERE id=${id}`;
     });
   } catch {
@@ -109,9 +113,12 @@ export async function POST(req: Request) {
     if(a.type==="thread") {
       const [row]=await db`SELECT m.*, ${replied} AS replied FROM messages m WHERE m.id=${a.id}`;
       if(!row)return error("Message no longer available.",404);
-      const replies=ready?await db`SELECT id,body,status,created_at AS "createdAt",provider_id IS NOT NULL AS tracked
+      const gmail=ready && await connected();
+      let syncError=false;
+      if(gmail){try{await syncGmail(thread(row));}catch{syncError=true;}}
+      const replies=ready?await db`SELECT id,body,status,created_at AS "createdAt",provider_id IS NOT NULL AND provider_id NOT LIKE 'gmail:%' AS tracked
         FROM message_replies WHERE message_id=${a.id} ORDER BY created_at`:[];
-      return json({message:thread(row),replies});
+      return json({message:thread(row),replies,testSender:!gmail && testSender,syncError,gmail});
     }
     if(a.type==="read") {
       await db`UPDATE messages SET read=${a.value} WHERE id=ANY(${a.ids}::uuid[])`;
@@ -121,7 +128,7 @@ export async function POST(req: Request) {
     if(a.type==="send")return await send(a.id,a.key,a.body);
     if(a.type==="status") {
       const [reply]=await db`SELECT provider_id FROM message_replies WHERE id=${a.id}`;
-      if(!reply?.provider_id)return error("No provider receipt available.");
+      if(!reply?.provider_id || reply.provider_id.startsWith("gmail:"))return error("No provider receipt available.");
       const status=await checkDelivery(reply.provider_id).catch(()=>null);
       if(!status)return error("Could not refresh delivery status.",502);
       await db`UPDATE message_replies SET status=${status} WHERE id=${a.id}`;
