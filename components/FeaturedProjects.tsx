@@ -14,7 +14,7 @@ export function ProjectCard({ project, large = false }: { project: PublicProject
       <div className="relative aspect-[8/5] overflow-hidden border-b border-white/10 bg-zinc-900">
         {project.imageUrl ? (
           <CloudImage src={project.imageUrl} alt="" fill
-            sizes={large ? "(min-width: 768px) 46vw, 92vw" : "(min-width: 1024px) 30vw, (min-width: 700px) 48vw, 85vw"}
+            sizes={large ? "(min-width: 1024px) 30vw, (min-width: 768px) 46vw, 92vw" : "(min-width: 1024px) 30vw, (min-width: 700px) 48vw, 85vw"}
             className="object-cover object-top transition-transform duration-500 motion-safe:group-hover:scale-[1.035]" />
         ) : <PanelsTopLeft className="absolute inset-0 m-auto size-14 text-yellow-400" />}
       </div>

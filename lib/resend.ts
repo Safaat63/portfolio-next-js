@@ -8,6 +8,7 @@ type SendEmailParams = {
   subject: string;
   html: string;
   replyTo?: string;
+  idempotencyKey?: string;
 };
 
 export async function sendEmail(params: SendEmailParams) {
@@ -19,13 +20,21 @@ export async function sendEmail(params: SendEmailParams) {
     subject: params.subject,
     html: params.html,
     replyTo: params.replyTo,
-  });
+  }, params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : undefined);
 
   if (error) {
     throw new Error(`Resend failed: ${error.message}`);
   }
 
   return data;
+}
+
+export async function checkDelivery(id: string) {
+  if (!process.env.RESEND_API_KEY) throw new Error("Email provider unavailable");
+  resend ??= new Resend(process.env.RESEND_API_KEY);
+  const { data, error } = await resend.emails.get(id);
+  if (error || !data) throw new Error("Email status unavailable");
+  return data.last_event;
 }
 
 export function contactAlertHtml(input: { name: string; email: string; subject: string; message: string }) {

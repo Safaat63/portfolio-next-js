@@ -17,7 +17,7 @@ export default async function AdminDashboardPage() {
     weekSummary(),
     sql`SELECT count(*)::int AS count FROM projects`,
     sql`SELECT count(*)::int AS count FROM blogs`,
-    sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE read = false)::int AS unread FROM messages`,
+    sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE read = false AND COALESCE(to_jsonb(messages)->>'folder','Inbox') = 'Inbox')::int AS unread FROM messages`,
   ]);
 
   const projects = projectRows[0]?.count ?? 0;

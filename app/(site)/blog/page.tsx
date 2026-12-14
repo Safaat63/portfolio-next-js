@@ -72,7 +72,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-9">
           {blogs.map((blog) => (
             <BlogCard key={blog.id} blog={blog} />
           ))}

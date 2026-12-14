@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  outputFileTracingIncludes: { "/api/admin/analytics": ["./scripts/analytics-migration.sql"] },
+  outputFileTracingIncludes: { "/api/admin/messages": ["./scripts/messages-migration.sql"], "/api/admin/analytics": ["./scripts/analytics-migration.sql"] },
   async headers() {
     return ["/admin/:path*", "/api/:path*"].map(source => ({
       source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

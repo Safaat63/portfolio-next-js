@@ -4,18 +4,16 @@ import { revalidatePath } from "next/cache";
 import { AuthError } from "next-auth";
 import { signIn, signOut, auth } from "@/auth";
 import { sql, editorSql } from "@/lib/db";
-import { sendEmail, contactAlertHtml, replyEmailHtml } from "@/lib/resend";
+import { sendEmail, contactAlertHtml } from "@/lib/resend";
 import {
   contactSchema,
   projectSchema,
   blogSchema,
-  replySchema,
   parseWithErrors,
   type ContactInput,
 } from "@/lib/validation";
 import { importProject } from "@/lib/projectImport";
 import { slugify } from "@/lib/utils";
-import { mapMessage } from "@/lib/types";
 
 // During staged rollouts ordinary saves must still work on the previous schema.
 async function seoColumns(table: "blogs" | "projects", fields?: Record<string, string>) {
@@ -347,66 +345,5 @@ export async function toggleBlogPublished(id: string, published: boolean): Promi
   revalidatePath("/blog");
   revalidatePath("/admin");
   revalidatePath("/admin/blogs");
-  return { success: true };
-}
-
-// ==================== MESSAGES ====================
-
-export async function markMessageRead(id: string, read: boolean): Promise<ActionResult> {
-  await requireAdmin();
-  await sql`UPDATE messages SET read = ${read} WHERE id = ${id}`;
-  revalidatePath("/admin/messages");
-  revalidatePath("/admin");
-  return { success: true };
-}
-
-export async function replyToMessage(messageId: string, input: unknown): Promise<ActionResult> {
-  await requireAdmin();
-
-  const parsed = parseWithErrors(replySchema, input);
-  if (!parsed.success) {
-    return {
-      success: false,
-      error: "Please enter a reply message.",
-      fieldErrors: parsed.errors,
-    };
-  }
-
-  const rows = await sql`SELECT * FROM messages WHERE id = ${messageId} LIMIT 1`;
-  if (rows.length === 0) {
-    return { success: false, error: "This message no longer exists." };
-  }
-  const message = mapMessage(rows[0]);
-
-  const replyTo = process.env.ADMIN_EMAIL;
-
-  try {
-    await sendEmail({
-      to: message.email,
-      subject: `Re: ${message.subject}`,
-      html: replyEmailHtml({
-        reply: parsed.data.body,
-        originalName: message.name,
-        originalEmail: message.email,
-        originalSubject: message.subject,
-        originalMessage: message.message,
-      }),
-      replyTo: replyTo ?? undefined,
-    });
-  } catch {
-    return { success: false, error: "The reply could not be sent right now. Please try again." };
-  }
-
-  await sql`UPDATE messages SET read = true WHERE id = ${messageId}`;
-  revalidatePath("/admin/messages");
-  revalidatePath("/admin");
-  return { success: true };
-}
-
-export async function deleteMessage(id: string): Promise<ActionResult> {
-  await requireAdmin();
-  await sql`DELETE FROM messages WHERE id = ${id}`;
-  revalidatePath("/admin/messages");
-  revalidatePath("/admin");
   return { success: true };
 }

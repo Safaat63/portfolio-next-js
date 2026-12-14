@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-export function WorkStrip({ children }: { children: React.ReactNode }) {
+export function WorkStrip({ children, item = "project" }: { item?: "article" | "project"; children: React.ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   useEffect(() => {
@@ -24,13 +24,13 @@ export function WorkStrip({ children }: { children: React.ReactNode }) {
   }
   return (
     <div>
-      <div ref={list} className="work-strip no-scrollbar" role="group" aria-label="Featured projects">{children}</div>
+      <div ref={list} className="work-strip no-scrollbar" role="group" aria-label={"Featured " + item + "s"}>{children}</div>
       {!(edges.start && edges.end) && (
         <div className="mt-4 flex items-center justify-between lg:hidden">
           <span className="text-sm text-zinc-400">Swipe or use the arrows</span>
           <div className="flex gap-2">
-            <button type="button" className="btn-ghost size-11 !p-0" disabled={edges.start} onClick={() => move(-1)} aria-label="Previous project"><ArrowLeft size={18} /></button>
-            <button type="button" className="btn-ghost size-11 !p-0" disabled={edges.end} onClick={() => move(1)} aria-label="Next project"><ArrowRight size={18} /></button>
+            <button type="button" className="btn-ghost size-11 !p-0" disabled={edges.start} onClick={() => move(-1)} aria-label={"Previous " + item}><ArrowLeft size={18} /></button>
+            <button type="button" className="btn-ghost size-11 !p-0" disabled={edges.end} onClick={() => move(1)} aria-label={"Next " + item}><ArrowRight size={18} /></button>
           </div>
         </div>
       )}
