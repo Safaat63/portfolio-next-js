@@ -1,3 +1,4 @@
+import { contentTraffic } from "@/lib/analytics/summary";
 import { seoLinks } from "@/lib/seoLinks";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function AdminProjectsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/admin/login");
-  const [links, rows] = await Promise.all([seoLinks(), sql`SELECT * FROM projects ORDER BY created_at DESC`]);
+  const [traffic, links, rows] = await Promise.all([contentTraffic("projects"), seoLinks(), sql`SELECT * FROM projects ORDER BY created_at DESC`]);
   const projects = rows.map(mapProject);
   const cloudName =
     process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME || "";
@@ -30,7 +31,7 @@ export default async function AdminProjectsPage() {
         Saved projects appear in All Projects. The homepage shows the three newest featured projects.
       </p>
       <div className="mt-6">
-        <ProjectsManager links={links} authorId={session.user.id} projects={projects} cloudName={cloudName} cloudApiKey={cloudApiKey} />
+        <ProjectsManager traffic={traffic} links={links} authorId={session.user.id} projects={projects} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );

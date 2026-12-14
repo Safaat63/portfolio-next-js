@@ -1,3 +1,4 @@
+import { contentTraffic } from "@/lib/analytics/summary";
 import { seoLinks } from "@/lib/seoLinks";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function AdminBlogsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/admin/login");
-  const [links, rows] = await Promise.all([seoLinks(), sql`SELECT * FROM blogs ORDER BY created_at DESC`]);
+  const [traffic, links, rows] = await Promise.all([contentTraffic("blog"), seoLinks(), sql`SELECT * FROM blogs ORDER BY created_at DESC`]);
   const blogs = rows.map(mapBlog);
   const cloudName =
     process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME || "";
@@ -30,7 +31,7 @@ export default async function AdminBlogsPage() {
         Write, preview, and publish articles. Local drafts stay in this browser.
       </p>
       <div className="mt-6">
-        <BlogsManager links={links} authorId={session.user.id} blogs={blogs} cloudName={cloudName} cloudApiKey={cloudApiKey} />
+        <BlogsManager traffic={traffic} links={links} authorId={session.user.id} blogs={blogs} cloudName={cloudName} cloudApiKey={cloudApiKey} />
       </div>
     </div>
   );

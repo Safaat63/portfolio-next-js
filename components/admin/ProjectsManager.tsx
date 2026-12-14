@@ -1,5 +1,8 @@
 "use client";
 
+import { MiniStats } from "@/components/analytics/MiniStats";
+import type { ContentTraffic } from "@/lib/analytics/summary";
+
 import { SeoAssistant } from "./SeoAssistant";
 import type { Seo, Suggestion } from "@/lib/seo";
 import { previewImages } from "@/lib/projectCovers";
@@ -88,12 +91,14 @@ export function ProjectsManager({
   authorId,
   projects,
   cloudName,
+  traffic,
   links,
   cloudApiKey,
 }: {
   authorId: string;
   projects: Project[];
   cloudName?: string;
+  traffic: Record<string,ContentTraffic> | null;
   links: Suggestion[];
   cloudApiKey?: string;
 }) {
@@ -344,6 +349,7 @@ export function ProjectsManager({
                 </div>
                 <p className="mt-1 font-mono text-xs text-zinc-500">/{project.slug}</p>
                 <p className="mt-1 line-clamp-1 text-sm text-zinc-400">{project.description}</p>
+                {traffic && <MiniStats traffic={traffic["/projects/" + project.slug]} />}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">

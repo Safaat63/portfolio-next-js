@@ -1,3 +1,4 @@
+import { Consent } from "@/components/analytics/Consent";
 import "./portfolio.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -8,6 +9,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <Consent />
     </div>
   );
 }

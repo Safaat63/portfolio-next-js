@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { CircleCheck, LoaderCircle, Send } from "lucide-react";
 import { submitContact, type ContactState } from "@/app/actions";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,12 @@ const initialState: ContactState = {};
 
 export function ContactForm() {
   const [state, formAction, pending] = useActionState(submitContact, initialState);
+
+  useEffect(() => {
+    if (state.success || state.error) {
+      window.dispatchEvent(new CustomEvent("portfolio-contact", { detail: !!state.success }));
+    }
+  }, [state]);
 
   if (state.success) {
     return (

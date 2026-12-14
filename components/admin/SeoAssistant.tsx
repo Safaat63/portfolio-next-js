@@ -47,7 +47,7 @@ export function SeoAssistant({ section, title, description, slug, content, image
       return url.origin === new URL(siteUrl).origin && url.pathname !== path ? [url.pathname.replace(/\/$/, "") || "/"] : [];
     } catch { return []; }
   });
-  const known = new Set(["/", "/blog", "/projects", "/about", "/contact", ...links.map(l => l.path)]);
+  const known = new Set(["/", "/blog", "/projects", "/about", "/contact", "/privacy", ...links.map(l => l.path)]);
   const unknown = internal.filter(url => !known.has(url) && !/\.\w+$/.test(url));
   const checks: [boolean, string][] = [
     [!!keyword, "Choose a focus phrase"],

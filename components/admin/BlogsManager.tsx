@@ -1,5 +1,8 @@
 "use client";
 
+import { MiniStats } from "@/components/analytics/MiniStats";
+import type { ContentTraffic } from "@/lib/analytics/summary";
+
 import { SeoAssistant } from "./SeoAssistant";
 import type { Seo, Suggestion } from "@/lib/seo";
 
@@ -161,12 +164,14 @@ export function BlogsManager({
   authorId,
   blogs,
   cloudName,
+  traffic,
   links,
   cloudApiKey,
 }: {
   authorId: string;
   blogs: Blog[];
   cloudName?: string;
+  traffic: Record<string,ContentTraffic> | null;
   links: Suggestion[];
   cloudApiKey?: string;
 }) {
@@ -459,6 +464,7 @@ export function BlogsManager({
                 </div>
                 <p className="mt-1 font-mono text-xs text-slate-500">/{blog.slug}</p>
                 <p className="mt-1 line-clamp-1 text-sm text-slate-400">{blog.excerpt}</p>
+                {traffic && <MiniStats traffic={traffic["/blog/" + blog.slug]} />}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {blog.tags.map((tag) => (
                     <span

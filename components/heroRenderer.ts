@@ -173,11 +173,13 @@ function render(canvas: HTMLCanvasElement, button: HTMLButtonElement, gl: WebGL2
   function select(next: number, seconds: number, start = performance.now()) {
     previousScene = current;
     current = next;
+    window.dispatchEvent(new CustomEvent("portfolio-scene", { detail: { name: scenes[next], manual: seconds < 1 } }));
     button.title = scenes[next] + " — Next animation";
     started = start;
     duration = seconds;
   }
   function switchScene() { select(nextScene(), .75); }
+  window.dispatchEvent(new CustomEvent("portfolio-scene", { detail: { name: scenes[current], manual: false } }));
   button.title = scenes[current] + " — Next animation";
   button.addEventListener("click", switchScene);
   const time = gl.getUniformLocation(program, "time");
@@ -235,6 +237,7 @@ function render(canvas: HTMLCanvasElement, button: HTMLButtonElement, gl: WebGL2
       interval += now-previous;
       if (++samples === 60) {
         const mean = interval/samples;
+        window.dispatchEvent(new CustomEvent("portfolio-scene", { detail: { fps: Math.round(1000/mean) } }));
         const next = mean > 52 ? Math.max(.6,quality-.2) : mean < 38 ? Math.min(1,quality+.1) : quality;
         if (next !== quality) { quality = next; resizeCanvas(); }
         samples = interval = 0;

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  ChartNoAxesCombined,
   FolderKanban,
   FileText,
   Inbox,
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/analytics", label: "Analytics", icon: ChartNoAxesCombined },
   { href: "/admin/projects", label: "Projects", icon: FolderKanban },
   { href: "/admin/blogs", label: "Blog", icon: FileText },
   { href: "/admin/messages", label: "Messages", icon: Inbox },
@@ -28,7 +30,7 @@ export function AdminSidebar({ userName, userEmail }: { userName: string; userEm
 
   return (
     <>
-      <aside className="glass sticky top-24 hidden h-fit w-64 shrink-0 p-4 md:block">
+      <aside className="glass mb-3 hidden max-h-[calc(100%-0.75rem)] w-52 shrink-0 self-start overflow-y-auto overscroll-contain p-3 md:block lg:w-64 lg:p-4">
         <div className="flex items-center gap-2.5 border-b border-white/10 px-2 pb-4">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-yellow-400 text-zinc-950">
             <Image
@@ -50,6 +52,7 @@ export function AdminSidebar({ userName, userEmail }: { userName: string; userEm
             <Link
               key={item.href}
               href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
                 isActive(item.href)
@@ -74,10 +77,10 @@ export function AdminSidebar({ userName, userEmail }: { userName: string; userEm
         </form>
       </aside>
 
-      <div className="sticky top-20 z-40 -mx-4 mb-6 px-4 md:hidden">
-        <div className="glass flex items-center justify-between gap-2 p-2">
-          <div className="flex items-center gap-1.5 px-1">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-yellow-400 text-zinc-950">
+      <div className="shrink-0 md:hidden">
+        <div className="glass flex items-center justify-between gap-1 p-1.5">
+          <div className="hidden min-w-0 items-center gap-1.5 px-1 min-[480px]:flex">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-yellow-400 text-zinc-950">
               <Image
                 src="/Three-Bodies-Problem.png"
                 alt="Safaat Munazat"
@@ -86,17 +89,18 @@ export function AdminSidebar({ userName, userEmail }: { userName: string; userEm
                 className="h-4 w-4"
               />
             </span>
-            <span className="text-xs font-semibold text-white">{userName}</span>
+            <span className="truncate text-xs font-semibold text-white">{userName}</span>
           </div>
-          <nav className="flex items-center gap-1 overflow-x-auto">
+          <nav className="flex min-w-0 flex-1 items-center justify-evenly gap-1 overflow-x-auto min-[480px]:flex-none">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
                 aria-label={item.label}
                 title={item.label}
                 className={cn(
-                  "grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition-all duration-200",
+                  "grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-all duration-200",
                   isActive(item.href)
                     ? "border-yellow-400/40 bg-yellow-400/10 text-yellow-300"
                     : "border-white/10 bg-white/5 text-zinc-400"
@@ -111,7 +115,7 @@ export function AdminSidebar({ userName, userEmail }: { userName: string; userEm
               type="submit"
               aria-label="Sign Out"
               title="Sign Out"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:text-rose-300"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:text-rose-300"
             >
               <LogOut className="h-4 w-4" />
             </button>

@@ -1,3 +1,4 @@
+import { weekSummary } from "@/lib/analytics/summary";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FolderKanban, FileText, Inbox, ArrowRight } from "lucide-react";
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminDashboardPage() {
-  const [projectRows, blogRows, messageRows] = await Promise.all([
+  const [traffic, projectRows, blogRows, messageRows] = await Promise.all([
+    weekSummary(),
     sql`SELECT count(*)::int AS count FROM projects`,
     sql`SELECT count(*)::int AS count FROM blogs`,
     sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE read = false)::int AS unread FROM messages`,
@@ -50,6 +52,12 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <Link href="/admin/analytics" className="block rounded-2xl border border-yellow-400/20 bg-yellow-400/5 p-5">
+        <span className="flex items-center justify-between font-semibold text-yellow-300">Visitor analytics <ArrowRight size={16}/></span>
+        <span className="mt-2 block text-sm text-zinc-300">{traffic
+          ? [traffic.online+" active now", traffic.visitors+" browsers", traffic.sessions+" sessions", traffic.views+" views in 7 days"].join(" · ")
+          : "View analytics setup and reports"}</span>
+      </Link>
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map(({ label, value, badge, href, icon: Icon, accent }) => (
           <Link key={label} href={href} className="group block">

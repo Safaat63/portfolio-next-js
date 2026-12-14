@@ -12,6 +12,7 @@
     "lint": "eslint",
     "seo:check": "node scripts/check-seo.mjs",
     "copy:tinymce": "node scripts/copy-tinymce.mjs",
+    "db:analytics": "node scripts/migrate-analytics.mjs",
     "db:seo": "node scripts/migrate-seo.mjs",
     "db:init": "node scripts/init-db.mjs",
     "db:seed-admin": "node scripts/seed-admin.mjs",

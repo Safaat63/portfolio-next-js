@@ -15,7 +15,7 @@ export function ProjectPreview({ desktop, phone, title }: { desktop: string; pho
           <div className="flex rounded-xl border border-white/10 bg-zinc-950 p-1" role="group" aria-label="Preview size">
             {[false, true].map(small => {
               const Icon = small ? Smartphone : Monitor;
-              return <button key={String(small)} type="button" aria-pressed={small === mobile} onClick={() => setMobile(small)}
+              return <button key={String(small)} type="button" data-preview={small ? "mobile" : "desktop"} aria-pressed={small === mobile} onClick={() => setMobile(small)}
                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-zinc-300 hover:text-white aria-pressed:bg-yellow-400/15 aria-pressed:text-yellow-300">
                 <Icon size={16} />{small ? "Mobile" : "Desktop"}
               </button>;

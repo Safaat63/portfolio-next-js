@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ORDER BY slug
   `;
   return [
-    ...["/", "/projects", "/about", "/blog", "/contact"].map(path => ({ url: siteUrl + path })),
+    ...["/", "/projects", "/about", "/blog", "/contact", "/privacy"].map(path => ({ url: siteUrl + path })),
     ...rows.map(row => ({
       url: siteUrl + row.prefix + encodeURIComponent(String(row.slug)),
       lastModified: new Date(String(row.modified)),
