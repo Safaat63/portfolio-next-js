@@ -69,6 +69,8 @@ function createResilientSql(client: typeof rawSql): typeof rawSql {
   });
 }
 
+// Keep interpolated SQL fragments lazy for optional editor columns.
+export const editorSql = rawSql;
 export const sql = createResilientSql(rawSql);
 
 export async function queryRows<T extends Row>(

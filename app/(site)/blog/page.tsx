@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { FileText } from "lucide-react";
 import { sql, type Row } from "@/lib/db";
 import { mapBlog } from "@/lib/types";
@@ -7,13 +7,14 @@ import { BlogFilters } from "@/components/BlogFilters";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description:
-    "Articles on frontend engineering, Next.js architecture, glassmorphic design, and building for the modern web.",
-};
+const metadata = pageMetadata("/blog", "Blog", "Articles by Safaat Munazat on frontend engineering, Next.js, design and deployment.");
 
 type SearchParams = Promise<{ q?: string; tag?: string }>;
+
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  const { q, tag } = await searchParams;
+  return q || tag ? { ...metadata, robots: { index: false, follow: true } } : metadata;
+}
 
 export default async function BlogPage({ searchParams }: { searchParams: SearchParams }) {
   const { q, tag } = await searchParams;
@@ -46,7 +47,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
   const allTags = tagRows.map((row) => row.tag as string);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:px-6 sm:pt-40">
+    <div className="portfolio-width pb-16 pt-28 sm:pt-36">
       <div className="mb-10 text-center">
         <span className="code-tag">&lt;articles /&gt;</span>
         <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl">

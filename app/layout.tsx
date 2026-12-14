@@ -1,6 +1,7 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import "highlight.js/styles/github-dark.css";
+
 import "./globals.css";
 import { Providers } from "./providers";
 import { AmbientBackground } from "@/components/AmbientBackground";
@@ -12,21 +13,22 @@ const inter = Inter({
 });
 
 const jetbrainsMono = JetBrains_Mono({
+  preload: false,
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
 });
 
-const siteUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
+
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Safaat Munazat — Frontend Developer & Creative Technologist",
+    default: "Safaat Munazat — React & Next.js Frontend Developer",
     template: "%s | Safaat Munazat",
   },
   description:
-    "Full-stack developer building resilient, human-centered digital ecosystems. Frontend engineering, glassmorphic design, and production-grade web applications.",
+    "Safaat Munazat builds responsive websites and web apps with React, Next.js and TypeScript for remote teams worldwide.",
   keywords: [
     "Frontend Developer",
     "Safaat Munazat",
@@ -43,15 +45,15 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteUrl,
     siteName: "Safaat Munazat",
-    title: "Safaat Munazat — Frontend Developer & Creative Technologist",
+    title: "Safaat Munazat — React & Next.js Frontend Developer",
     description:
-      "Full-stack developer building resilient, human-centered digital ecosystems.",
+      "Safaat Munazat builds responsive websites and web apps with React, Next.js and TypeScript for remote teams worldwide.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Safaat Munazat — Frontend Developer & Creative Technologist",
+    title: "Safaat Munazat — React & Next.js Frontend Developer",
     description:
-      "Full-stack developer building resilient, human-centered digital ecosystems.",
+      "Safaat Munazat builds responsive websites and web apps with React, Next.js and TypeScript for remote teams worldwide.",
     creator: "@miftahcoding",
   },
   robots: {

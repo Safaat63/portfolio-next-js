@@ -12,6 +12,7 @@ const socials = [
 
 const quickLinks = [
   { href: "/", label: "Home" },
+  { href: "/projects", label: "Projects" },
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
@@ -19,14 +20,14 @@ const quickLinks = [
 
 export function Footer() {
   return (
-    <footer className="relative z-10 px-4 pb-8 pt-10">
-      <div className="glass mx-auto flex max-w-6xl flex-col gap-6 p-6 sm:p-8">
+    <footer className="relative z-10 border-t border-white/10 bg-zinc-900/40">
+      <div className="portfolio-width flex flex-col gap-6 py-9">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-yellow-400 text-zinc-950">
               <Image
                 src="/Three-Bodies-Problem.png"
-                alt="Safaat Munazat"
+                alt=""
                 width={20}
                 height={20}
                 className="h-5 w-5"
@@ -39,7 +40,7 @@ export function Footer() {
 
           <div className="inline-flex items-center gap-2 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-4 py-1.5 text-xs font-mono font-medium text-yellow-300">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-400 opacity-75" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-yellow-400" />
             </span>
             Available for Projects
@@ -47,7 +48,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col justify-between gap-6 border-t border-white/10 pt-6 md:flex-row md:items-center">
-          <nav className="flex flex-wrap gap-6">
+          <nav aria-label="Footer" className="flex flex-wrap gap-5">
             {quickLinks.map((link) => (
               <Link
                 key={link.href}
@@ -78,9 +79,9 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col items-start justify-between gap-2 border-t border-white/5 pt-4 text-xs text-zinc-500 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-2 border-t border-white/5 pt-4 text-xs text-zinc-400 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Safaat Munazat. All rights reserved.</p>
-          <p className="font-mono text-[11px] text-zinc-600">Built with Next.js, Postgres & Glassmorphism</p>
+          <p className="font-mono text-[11px] text-zinc-400">Bangladesh · Working worldwide</p>
         </div>
       </div>
     </footer>

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { AuthError } from "next-auth";
 import { signIn, signOut, auth } from "@/auth";
-import { sql } from "@/lib/db";
+import { sql, editorSql } from "@/lib/db";
 import { sendEmail, contactAlertHtml, replyEmailHtml } from "@/lib/resend";
 import {
   contactSchema,
@@ -16,6 +16,20 @@ import {
 import { importProject } from "@/lib/projectImport";
 import { slugify } from "@/lib/utils";
 import { mapMessage } from "@/lib/types";
+
+// During staged rollouts ordinary saves must still work on the previous schema.
+async function seoColumns(table: "blogs" | "projects", fields?: Record<string, string>) {
+  const [row] = await editorSql`
+    SELECT count(*)::int AS total FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = ${table}
+      AND column_name IN ('seo', 'updated_at', 'published_at')
+  `;
+  const ready = row.total >= (table === "blogs" ? 3 : 2);
+  if (!ready && fields && Object.values(fields).some(Boolean)) {
+    throw new Error("SEO_MIGRATION_REQUIRED");
+  }
+  return ready;
+}
 
 async function requireAdmin() {
   const session = await auth();
@@ -127,9 +141,10 @@ export async function createProject(input: unknown): Promise<ActionResult> {
   const imageUrl = toNullableString(parsed.data.imageUrl);
 
   try {
-    await sql`
-      INSERT INTO projects (title, slug, description, content, tech_stack, live_url, github_url, image_url, featured, work_category, work_scope, contribution)
-      VALUES (${title}, ${slug}, ${description}, ${content}, ${techStack}, ${liveUrl}, ${githubUrl}, ${imageUrl}, ${featured}, ${parsed.data.workCategory}, ${parsed.data.workScope}, ${parsed.data.contribution})
+    const ready = await seoColumns("projects", parsed.data.seo);
+    await editorSql`
+      INSERT INTO projects (title, slug, description, content, tech_stack, live_url, github_url, image_url, featured, work_category, work_scope, contribution${ready ? editorSql`, seo` : editorSql``})
+      VALUES (${title}, ${slug}, ${description}, ${content}, ${techStack}, ${liveUrl}, ${githubUrl}, ${imageUrl}, ${featured}, ${parsed.data.workCategory}, ${parsed.data.workScope}, ${parsed.data.contribution}${ready ? editorSql`, ${JSON.stringify(parsed.data.seo ?? {})}::text::jsonb` : editorSql``})
     `;
   } catch (error) {
     return projectWriteError(error);
@@ -156,9 +171,12 @@ export async function updateProject(id: string, input: unknown): Promise<ActionR
   const imageUrl = toNullableString(parsed.data.imageUrl);
 
   try {
-    const updated = await sql`
+    const ready = await seoColumns("projects", parsed.data.seo);
+    const updated = await editorSql`
       UPDATE projects
       SET title = ${title},
+          ${ready ? editorSql`updated_at = now(),
+          seo = COALESCE(${parsed.data.seo ? JSON.stringify(parsed.data.seo) : null}::text::jsonb, seo),` : editorSql``}
           slug = ${slug},
           description = ${description},
           content = ${content},
@@ -185,6 +203,9 @@ export async function updateProject(id: string, input: unknown): Promise<ActionR
 }
 
 function projectWriteError(error: unknown): ActionResult {
+  if (error instanceof Error && error.message === "SEO_MIGRATION_REQUIRED") {
+    return { success: false, error: "SEO settings need the database migration. Your draft has been kept." };
+  }
   if (error && typeof error === "object" && "code" in error && error.code === "23505") {
     return { success: false, error: "Another project uses this slug. Choose a different slug." };
   }
@@ -221,6 +242,9 @@ export async function fetchProjectDetails(liveUrl: string) {
 // ==================== BLOGS ====================
 
 function blogWriteError(error: unknown): ActionResult {
+  if (error instanceof Error && error.message === "SEO_MIGRATION_REQUIRED") {
+    return { success: false, error: "SEO settings need the database migration. Your draft has been kept." };
+  }
   if (error && typeof error === "object" && "code" in error && error.code === "23505") {
     return { success: false, error: "That slug is already in use. Choose a different slug." };
   }
@@ -245,9 +269,10 @@ export async function createBlog(input: unknown): Promise<ActionResult> {
   const coverImage = toNullableString(parsed.data.coverImage);
 
   try {
-    await sql`
-      INSERT INTO blogs (title, slug, excerpt, content, tags, cover_image, published)
-      VALUES (${title}, ${slug}, ${excerpt}, ${content}, ${tags}, ${coverImage}, ${published})
+    const ready = await seoColumns("blogs", parsed.data.seo);
+    await editorSql`
+      INSERT INTO blogs (title, slug, excerpt, content, tags, cover_image, published${ready ? editorSql`, seo, published_at` : editorSql``})
+      VALUES (${title}, ${slug}, ${excerpt}, ${content}, ${tags}, ${coverImage}, ${published}${ready ? editorSql`, ${JSON.stringify(parsed.data.seo ?? {})}::text::jsonb, CASE WHEN ${published} THEN now() END` : editorSql``})
     `;
   } catch (error) {
     return blogWriteError(error);
@@ -277,14 +302,18 @@ export async function updateBlog(id: string, input: unknown): Promise<ActionResu
   const coverImage = toNullableString(parsed.data.coverImage);
 
   try {
-    const updated = await sql`
+    const ready = await seoColumns("blogs", parsed.data.seo);
+    const updated = await editorSql`
       UPDATE blogs
       SET title = ${title},
+          ${ready ? editorSql`updated_at = now(),
+          seo = COALESCE(${parsed.data.seo ? JSON.stringify(parsed.data.seo) : null}::text::jsonb, seo),` : editorSql``}
           slug = ${slug},
           excerpt = ${excerpt},
           content = ${content},
           tags = ${tags},
           cover_image = ${coverImage},
+          ${ready ? editorSql`published_at = CASE WHEN ${published} AND NOT published THEN COALESCE(published_at, now()) ELSE published_at END,` : editorSql``}
           published = ${published}
       WHERE id = ${id}
       RETURNING id
@@ -312,7 +341,9 @@ export async function deleteBlog(id: string): Promise<ActionResult> {
 
 export async function toggleBlogPublished(id: string, published: boolean): Promise<ActionResult> {
   await requireAdmin();
-  await sql`UPDATE blogs SET published = ${published} WHERE id = ${id}`;
+  const ready = await seoColumns("blogs");
+  await editorSql`UPDATE blogs SET published = ${published}
+    ${ready ? editorSql`, updated_at = now(), published_at = CASE WHEN ${published} AND NOT published THEN COALESCE(published_at, now()) ELSE published_at END` : editorSql``} WHERE id = ${id}`;
   revalidatePath("/blog");
   revalidatePath("/admin");
   revalidatePath("/admin/blogs");

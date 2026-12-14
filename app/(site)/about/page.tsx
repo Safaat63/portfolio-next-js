@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { User, GraduationCap, Briefcase } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Timeline, type Milestone } from "@/components/Timeline";
@@ -7,11 +7,7 @@ import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "About",
-  description:
-    "The story behind Safaat Munazat — frontend engineering, design systems, and the milestones along the way.",
-};
+export const metadata = pageMetadata("/about", "About", "Meet Safaat Munazat, a frontend developer based in Bangladesh. Explore his experience and technical skills.");
 
 const milestones: Milestone[] = [
   {
@@ -84,11 +80,11 @@ export default async function AboutPage() {
   const projectCount = projectRows[0]?.count ?? 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:px-6 sm:pt-40">
+    <div className="portfolio-width pb-16 pt-28 sm:pt-36">
       <div className="mb-14 text-center">
         <span className="code-tag">&lt;about-me /&gt;</span>
         <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl">
-          Engineer. Builder. <span className="text-yellow-400">Problem Solver.</span>
+          About <span className="text-yellow-400">Safaat Munazat</span>
         </h1>
       </div>
 
@@ -101,21 +97,13 @@ export default async function AboutPage() {
             <h2 className="text-xl font-semibold text-white">Who I Am</h2>
           </div>
           <p className="mt-4 leading-relaxed text-zinc-300">
-            I&apos;m a frontend developer and Next.js architect who cares about
-            the details most users never notice — the 60fps scroll, the
-            animation that doesn&apos;t stutter, the form that validates before
-            you finish typing.
+            I’m Safaat Munazat, a frontend developer based in Bangladesh. I work remotely with clients and teams worldwide through MiftahCoding.
           </p>
           <p className="mt-4 leading-relaxed text-zinc-400">
-            My work spans the full stack: glassmorphic interface systems,
-            serverless Postgres on Neon, edge authentication, cloud media
-            delivery, and transactional email. Every project is treated as an
-            ecosystem — resilient, measurable, and human-centered.
+            I build responsive websites and web applications with React, Next.js and TypeScript. I can take a design from Figma to a working site or join an existing team to build a specific feature.
           </p>
           <p className="mt-4 leading-relaxed text-zinc-400">
-            I&apos;ve shipped {projectCount}+ projects and counting, each one a
-            chance to push a little harder on performance, accessibility, and
-            craft.
+            My portfolio includes {projectCount} projects. Each project describes my role so you can see which parts I worked on.
           </p>
         </GlassCard>
 

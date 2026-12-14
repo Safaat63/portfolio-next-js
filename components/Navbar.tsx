@@ -1,119 +1,69 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/blog", label: "Blog" },
-  { href: "/contact", label: "Contact" },
+const links = [
+  ["/", "Home"], ["/projects", "Projects"], ["/#services", "Services"],
+  ["/about", "About"], ["/blog", "Blog"], ["/contact", "Contact"],
 ];
 
 export function Navbar() {
-  const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 900px)");
+    const close = () => setOpen(false);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { close(); trigger.current?.focus(); }
+    };
+    const outside = (e: Event) => {
+      if (!header.current?.contains(e.target as Node)) close();
+    };
+    desktop.addEventListener("change", close);
+    window.addEventListener("keydown", escape);
+    window.addEventListener("pointerdown", outside);
+    window.addEventListener("focusin", outside);
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("focusin", outside);
+    };
+  }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <nav className="glass mx-auto mt-4 flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:mx-6 sm:px-6 lg:mx-auto">
-        <Link href="/" className="group flex items-center gap-2.5" onClick={() => setMobileOpen(false)}>
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-yellow-400 text-zinc-950 transition-transform duration-300 group-hover:scale-105">
-            <Image
-              src="/Three-Bodies-Problem.png"
-              alt="Safaat Munazat"
-              width={20}
-              height={20}
-              className="h-5 w-5"
-            />
+    <header ref={header} className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-zinc-950/95 backdrop-blur-lg">
+      <nav aria-label="Main" className="portfolio-width flex h-[68px] items-center justify-between gap-4 sm:h-[76px]">
+        <Link href="/" className="inline-flex items-center gap-2.5" onClick={() => setOpen(false)}>
+          <span className="grid size-9 place-items-center rounded-xl bg-yellow-400">
+            <Image src="/Three-Bodies-Problem.png" alt="" width={22} height={22} />
           </span>
-          <span className="font-mono text-sm font-bold tracking-tight text-white">
-            Safaat<span className="text-yellow-400">Munazat</span>
-          </span>
+          <span className="font-mono text-base font-bold tracking-tight text-white">Safaat<span className="text-yellow-400">Munazat</span></span>
         </Link>
-
-        <div className="hidden items-center gap-1 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "relative rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200",
-                isActive(link.href) ? "text-white" : "text-zinc-400 hover:text-white"
-              )}
-            >
-              {isActive(link.href) && (
-                <motion.span
-                  layoutId="nav-active"
-                  className="absolute inset-0 rounded-lg border border-yellow-400/40 bg-yellow-400/10"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                />
-              )}
-              <span className="relative z-10">{link.label}</span>
-            </Link>
-          ))}
-          <Link
-            href="/contact"
-            className="btn-primary ml-2 hidden !py-2 md:inline-flex"
-          >
-            Hire Me
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <button
-          type="button"
-          className="rounded-lg border border-white/10 bg-white/5 p-2 text-zinc-200 transition-colors hover:border-yellow-400/50 md:hidden"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        <button type="button" ref={trigger} className="grid size-11 place-items-center rounded-xl border border-white/15 min-[900px]:hidden"
+          aria-expanded={open} aria-controls="nav-links" aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen(!open)}>
+          {open ? <X size={21} /> : <Menu size={21} />}
         </button>
+        <div id="nav-links" className={cn("main-links", open && "is-open")}>
+          {links.map(([href, label]) => {
+            const active = path === href || path.startsWith(href + "/");
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined}
+              onClick={() => setOpen(false)}
+              className={href === "/contact" ? "btn-primary" : "px-3 py-3 text-[15px] font-medium text-zinc-300 transition-colors hover:text-yellow-300 aria-[current=page]:text-yellow-400"}>
+              {label}{href === "/contact" && <ArrowUpRight size={16} />}
+            </Link>;
+          })}
+        </div>
       </nav>
-
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.2 }}
-            className="glass-strong mx-4 mt-2 flex flex-col gap-1 p-3 md:hidden"
-          >
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "rounded-lg px-4 py-3 text-sm font-medium transition-colors",
-                  isActive(link.href)
-                    ? "border border-yellow-400/40 bg-yellow-400/10 text-yellow-300 font-semibold"
-                    : "text-zinc-400 hover:bg-white/5 hover:text-white"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/contact"
-              onClick={() => setMobileOpen(false)}
-              className="btn-primary mt-2"
-            >
-              Hire Me
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }

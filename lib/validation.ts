@@ -30,7 +30,15 @@ export const contactSchema = z.object({
     .max(5000, "Message is too long"),
 });
 
+const seo = z.object({
+  title: z.string().trim().max(200),
+  description: z.string().trim().max(500),
+  keyword: z.string().trim().max(120),
+  alt: z.string().trim().max(300),
+}).optional();
+
 export const projectSchema = z.object({
+  seo,
   title: z
     .string()
     .trim()
@@ -50,6 +58,7 @@ export const projectSchema = z.object({
 });
 
 export const blogSchema = z.object({
+  seo,
   title: z
     .string()
     .trim()

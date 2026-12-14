@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { Mail, MapPin, Clock, MessageSquare } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { ContactForm } from "@/components/ContactForm";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Get in touch with Safaat Munazat — project inquiries, freelance work, or just to say hello.",
-};
+export const metadata = pageMetadata("/contact", "Contact", "Contact Safaat Munazat about remote frontend development, web applications and website projects.");
 
 const contactCards = [
   {
@@ -38,7 +34,7 @@ const contactCards = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:px-6 sm:pt-40">
+    <div className="portfolio-width pb-16 pt-28 sm:pt-36">
       <div className="mb-12 text-center">
         <span className="code-tag">&lt;contact /&gt;</span>
         <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl">

@@ -1,7 +1,10 @@
+import { readSeo, type Seo } from "./seo";
 import type { Row } from "@/lib/db";
 import { projectClassification, type WorkCategory, type WorkScope } from "./contributions";
 
 export type Project = {
+  seo?: Seo;
+  updatedAt?: string;
   id: string;
   title: string;
   slug: string;
@@ -19,6 +22,8 @@ export type Project = {
 };
 
 export type Blog = {
+  seo?: Seo;
+  updatedAt?: string;
   id: string;
   title: string;
   slug: string;
@@ -26,6 +31,7 @@ export type Blog = {
   content: string;
   coverImage: string | null;
   tags: string[];
+  publishedAt?: string;
   published: boolean;
   createdAt: string;
 };
@@ -41,6 +47,7 @@ export type Message = {
 };
 
 function asString(value: unknown): string {
+  if (value instanceof Date) return value.toISOString();
   return typeof value === "string" ? value : "";
 }
 
@@ -61,6 +68,8 @@ export function mapProject(row: Row): Project {
   return {
     id: asString(row.id),
     title: asString(row.title),
+    seo: readSeo(row.seo),
+    updatedAt: asString(row.updated_at),
     slug: asString(row.slug),
     description: asString(row.description),
     content: asString(row.content),
@@ -79,11 +88,14 @@ export function mapBlog(row: Row): Blog {
   return {
     id: asString(row.id),
     title: asString(row.title),
+    seo: readSeo(row.seo),
+    updatedAt: asString(row.updated_at),
     slug: asString(row.slug),
     excerpt: asString(row.excerpt),
     content: asString(row.content),
     coverImage: asNullableString(row.cover_image),
     tags: asStringArray(row.tags),
+    publishedAt: asString(row.published_at),
     published: asBool(row.published),
     createdAt: asString(row.created_at),
   };

@@ -1,174 +1,50 @@
-"use client";
+import { Plus, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-import { useEffect, useRef, useState } from "react";
-import { Boxes, ChevronLeft, ChevronRight } from "lucide-react";
-
-const primaryStack = [
-  "React",
-  "Next.js",
-  "TypeScript",
-  "Tailwind CSS",
-  "Framer Motion",
-  "Neon DB",
-  "NextAuth",
-  "Cloudinary",
-  "PostgreSQL",
-  "Node.js",
-  "Docker",
-  "Dokploy",
+const services = [
+  {
+    title: "Websites & publishing",
+    text: "I turn designs into responsive sites for businesses, professionals, communities and publishers. I build editing tools so teams can update their own content.",
+    tools: ["Next.js", "TypeScript", "Tailwind CSS", "Cloudinary"],
+  },
+  {
+    title: "Applications & dashboards",
+    text: "I build web applications with sign-in, data entry, search and reporting. I connect interfaces to APIs and databases and handle loading, empty and error states.",
+    tools: ["React", "NextAuth", "Node.js", "PostgreSQL"],
+  },
+  {
+    title: "Design systems & interaction",
+    text: "I translate Figma designs into reusable components, document how they behave at different widths and test navigation with touch and keyboard controls.",
+    tools: ["Figma", "React", "Framer Motion"],
+  },
+  {
+    title: "Performance & deployment",
+    text: "I review page loading, optimize images and set up repeatable builds and deployments for Next.js projects.",
+    tools: ["Docker", "GitHub Actions", "Dokploy", "Neon DB"],
+  },
 ];
 
 export function TechStack() {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(true);
-
-  const showControls = () => {
-    setControlsVisible(true);
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControlsVisible(false), 2500);
-  };
-
-  const scheduleHide = () => {
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControlsVisible(false), 2500);
-  };
-
-  const updateArrows = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    const frame = requestAnimationFrame(updateArrows);
-    el.addEventListener("scroll", updateArrows, { passive: true });
-    window.addEventListener("resize", updateArrows);
-
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      const atStart = el.scrollLeft <= 1;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-      if (e.deltaY < 0 && atStart) return;
-      if (e.deltaY > 0 && atEnd) return;
-      e.preventDefault();
-      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      el.scrollLeft += delta;
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-
-    hideTimer.current = setTimeout(() => setControlsVisible(false), 3000);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      el.removeEventListener("scroll", updateArrows);
-      window.removeEventListener("resize", updateArrows);
-      el.removeEventListener("wheel", onWheel);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
-    };
-  }, []);
-
-  const animateScroll = (targetLeft: number) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const start = el.scrollLeft;
-    const distance = targetLeft - start;
-    if (Math.abs(distance) < 1) return;
-    const duration = 450;
-    const startTime = performance.now();
-    const step = (now: number) => {
-      const t = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      el.scrollLeft = start + distance * eased;
-      updateArrows();
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  };
-
-  const scrollBy = (direction: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const amount = el.clientWidth * 0.8;
-    animateScroll(el.scrollLeft + (direction === "left" ? -amount : amount));
-  };
-
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <div className="glass relative overflow-hidden p-8">
-        <div className="mb-8 flex flex-col items-center justify-center text-center">
-          <span className="code-tag mb-3">&lt;technologies /&gt;</span>
-          <div className="flex items-center gap-3">
-            <Boxes className="h-6 w-6 text-yellow-400" />
-            <h2 className="text-3xl font-extrabold text-white">
-              The <span className="text-yellow-400">Tech Stack</span>
-            </h2>
-          </div>
-        </div>
-
-        <div
-          className="relative overflow-hidden rounded-2xl"
-          onMouseEnter={showControls}
-          onMouseLeave={scheduleHide}
-        >
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-zinc-950/80 to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-zinc-950/80 to-transparent" />
-
-          <button
-            type="button"
-            onClick={() => scrollBy("left")}
-            aria-disabled={!canScrollLeft}
-            aria-label="Scroll left"
-            className={`absolute left-2 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center text-white drop-shadow-md transition-all duration-300 hover:text-yellow-400 ${
-              controlsVisible
-                ? canScrollLeft
-                  ? "opacity-100"
-                  : "opacity-40"
-                : "pointer-events-none opacity-0"
-            }`}
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => scrollBy("right")}
-            aria-disabled={!canScrollRight}
-            aria-label="Scroll right"
-            className={`absolute right-2 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center text-white drop-shadow-md transition-all duration-300 hover:text-yellow-400 ${
-              controlsVisible
-                ? canScrollRight
-                  ? "opacity-100"
-                  : "opacity-40"
-                : "pointer-events-none opacity-0"
-            }`}
-          >
-            <ChevronRight className="h-6 w-6" />
-          </button>
-
-          <div
-            ref={scrollRef}
-            className="no-scrollbar flex cursor-grab gap-3.5 overflow-x-auto px-16 py-2 active:cursor-grabbing"
-          >
-            {primaryStack.map((tech) => (
-              <div
-                key={tech}
-                className="glass glass-hover flex shrink-0 items-center gap-2.5 rounded-xl px-5 py-3"
-              >
-                <span className="h-2 w-2 rounded-full bg-yellow-400" />
-                <span className="whitespace-nowrap font-mono text-sm font-medium text-zinc-200">
-                  {tech}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+    <section className="portfolio-width home-section grid items-start gap-8 lg:grid-cols-[2fr_3fr]" id="services">
+      <div className="section-heading !mb-0 !block">
+        <h2>What I do<span>.</span></h2>
+        <p className="my-5 max-w-md text-lg leading-relaxed text-zinc-400">
+          I’m a frontend developer at MiftahCoding. I work on complete builds and join existing teams for specific parts of a project.
+        </p>
+        <Link className="text-link" href="/about">More about me <ArrowRight size={18} /></Link>
+      </div>
+      <div className="divide-y divide-white/10 border-y border-white/10">
+        {services.map(service => (
+          <details key={service.title} className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-5 text-lg font-semibold text-zinc-100 hover:text-yellow-300 sm:text-xl [&::-webkit-details-marker]:hidden">
+              {service.title}
+              <Plus size={20} className="shrink-0 text-yellow-400 transition-transform group-open:rotate-45" />
+            </summary>
+            <p className="max-w-[64ch] leading-relaxed text-zinc-300">{service.text}</p>
+            <div className="flex flex-wrap gap-2 py-5">{service.tools.map(tool => <span key={tool} className="stack-tag">{tool}</span>)}</div>
+          </details>
+        ))}
       </div>
     </section>
   );

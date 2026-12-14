@@ -1,5 +1,8 @@
 "use client";
 
+import { SeoAssistant } from "./SeoAssistant";
+import type { Seo, Suggestion } from "@/lib/seo";
+
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { marked } from "marked";
@@ -37,6 +40,7 @@ const ArticleWriter = dynamic(() => import("./ArticleWriter"), { ssr: false });
 const ArticleBody = dynamic(() => import("@/components/ArticleBody"));
 
 type BlogFormValue = {
+  seo?: Seo;
   title: string;
   slug: string;
   excerpt: string;
@@ -59,6 +63,7 @@ const emptyForm: BlogFormValue = {
 function toForm(blog: Blog | null): BlogFormValue {
   if (!blog) return emptyForm;
   return {
+    seo: blog.seo,
     title: blog.title,
     slug: blog.slug,
     excerpt: blog.excerpt,
@@ -156,11 +161,13 @@ export function BlogsManager({
   authorId,
   blogs,
   cloudName,
+  links,
   cloudApiKey,
 }: {
   authorId: string;
   blogs: Blog[];
   cloudName?: string;
+  links: Suggestion[];
   cloudApiKey?: string;
 }) {
   const router = useRouter();
@@ -293,7 +300,7 @@ export function BlogsManager({
     let recovered: BlogFormValue | null = null;
     setPasteMessage("");
     try {
-      recovered = readDraft(keyFor(blog), initial);
+      recovered = readDraft(keyFor(blog), initial, ["seo"]);
       if (localStorage.getItem(editorPreference) === "tinymce") preferred = "tinymce";
     } catch (err) {
       if (err instanceof DOMException && err.name === "SecurityError") {
@@ -337,6 +344,7 @@ export function BlogsManager({
     }
     setError(null);
     const payload = {
+      seo: form.seo,
       title: form.title,
       slug: form.slug,
       excerpt: form.excerpt,
@@ -717,6 +725,10 @@ export function BlogsManager({
               apiKey={cloudApiKey}
               onUploaded={(url) => updateField("coverImage", url)}
             />
+
+            <SeoAssistant section="blog" seo={form.seo} title={form.title} slug={slug}
+              description={form.excerpt} content={form.content}
+              image={form.coverImage} links={links} onChange={seo => updateField("seo", seo)} />
 
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <input

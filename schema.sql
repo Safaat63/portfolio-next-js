@@ -151,3 +151,12 @@ SELECT
 WHERE NOT EXISTS (
   SELECT 1 FROM messages WHERE email = 'sara.mitchell@example.com' AND subject = 'Project inquiry'
 );
+
+ALTER TABLE blogs
+  ADD COLUMN IF NOT EXISTS seo jsonb NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz,
+  ADD COLUMN IF NOT EXISTS published_at timestamptz;
+
+ALTER TABLE projects
+  ADD COLUMN IF NOT EXISTS seo jsonb NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz;

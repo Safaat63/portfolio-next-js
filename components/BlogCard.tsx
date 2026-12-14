@@ -13,7 +13,7 @@ export function BlogCard({ blog }: { blog: Blog }) {
         <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
           <CloudImage
             src={withTransform(blog.coverImage, "w_1000,q_auto,f_auto")}
-            alt={blog.title}
+            alt={blog.seo?.alt || ""}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 group-hover:scale-105"

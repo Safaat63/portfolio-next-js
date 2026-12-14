@@ -1,5 +1,9 @@
 "use client";
 
+import { SeoAssistant } from "./SeoAssistant";
+import type { Seo, Suggestion } from "@/lib/seo";
+import { previewImages } from "@/lib/projectCovers";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -31,6 +35,7 @@ import { projectSchema, parseWithErrors } from "@/lib/validation";
 import { readDraft, useLocalDraft } from "./useLocalDraft";
 
 type ProjectFormValue = {
+  seo?: Seo;
   title: string;
   slug: string;
   description: string;
@@ -63,6 +68,7 @@ const emptyForm: ProjectFormValue = {
 function toForm(project: Project | null): ProjectFormValue {
   if (!project) return emptyForm;
   return {
+    seo: project.seo,
     title: project.title,
     slug: project.slug,
     description: project.description,
@@ -82,11 +88,13 @@ export function ProjectsManager({
   authorId,
   projects,
   cloudName,
+  links,
   cloudApiKey,
 }: {
   authorId: string;
   projects: Project[];
   cloudName?: string;
+  links: Suggestion[];
   cloudApiKey?: string;
 }) {
   const router = useRouter();
@@ -132,7 +140,7 @@ export function ProjectsManager({
     let restored = null;
     setError(null);
     try {
-      restored = readDraft(keyFor(project), initial, ["workCategory", "workScope", "contribution"]);
+      restored = readDraft(keyFor(project), initial, ["seo", "workCategory", "workScope", "contribution"]);
       if (restored) Object.assign(restored, projectClassification(restored.workCategory, restored.workScope));
     } catch {
       setError("Could not read local drafts. Check browser storage before leaving.");
@@ -510,7 +518,7 @@ export function ProjectsManager({
                   rows={5}
                   value={form.content}
                   onChange={(e) => updateField("content", e.target.value)}
-                  placeholder="Full case study write-up"
+                  placeholder="Public project overview. Leave out private links and confidential details."
                 />
               </div>
 
@@ -529,7 +537,7 @@ export function ProjectsManager({
 
               <div>
                   <label htmlFor="project-github" className="label-field">
-                    GitHub URL
+                    GitHub URL (private, admin only)
                   </label>
                   <input
                     id="project-github"
@@ -549,6 +557,10 @@ export function ProjectsManager({
                 onUploaded={(url) => updateField("imageUrl", url)}
               />
 
+            <SeoAssistant section="projects" seo={form.seo} title={form.title} slug={slug}
+              description={form.description} content={form.contribution + " " + form.content}
+              image={previewImages(form.liveUrl, form.imageUrl).imageUrl || ""} links={links} onChange={seo => updateField("seo", seo)} />
+
 
               <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                 <input
@@ -558,7 +570,7 @@ export function ProjectsManager({
                   className="h-4 w-4 rounded border-white/20 accent-yellow-400"
                 />
                 <span className="text-sm text-slate-300">
-                  Feature this project on the homepage
+                  Feature on homepage (three most recently added featured projects)
                 </span>
               </label>
 

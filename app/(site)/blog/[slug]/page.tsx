@@ -1,3 +1,7 @@
+import "highlight.js/styles/github-dark.css";
+import { ContentSchema } from "@/components/ContentSchema";
+import { cache } from "react";
+import { pageMetadata } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,33 +18,26 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params;
+const findArticle = cache(async (slug: string) => {
   const rows = await sql`SELECT * FROM blogs WHERE slug = ${slug} AND published = true LIMIT 1`;
-  const blog = rows[0] ? mapBlog(rows[0]) : null;
+  return rows[0] ? mapBlog(rows[0]) : null;
+});
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const blog = await findArticle((await params).slug);
   if (!blog) return { title: "Article Not Found" };
-  return {
-    title: blog.title,
-    description: blog.excerpt,
-    openGraph: {
-      title: blog.title,
-      description: blog.excerpt,
-      images: blog.coverImage ? [{ url: blog.coverImage }] : undefined,
-      type: "article",
-    },
-  };
+  const meta = pageMetadata("/blog/" + encodeURIComponent(blog.slug), blog.title, blog.excerpt, blog.coverImage, blog.seo);
+  return { ...meta, openGraph: { ...meta.openGraph, type: "article", publishedTime: blog.publishedAt || blog.createdAt, modifiedTime: blog.updatedAt || undefined } };
 }
 
 export default async function BlogPostPage({ params }: { params: Params }) {
-  const { slug } = await params;
-  const rows = await sql`SELECT * FROM blogs WHERE slug = ${slug} AND published = true LIMIT 1`;
-  if (rows.length === 0) notFound();
-
-  const blog = mapBlog(rows[0]);
+  const blog = await findArticle((await params).slug);
+  if (!blog) notFound();
   const readTime = estimateReadTime(blog.content);
 
   return (
     <article className="mx-auto max-w-6xl px-4 pb-16 pt-28 sm:px-6 sm:pt-36">
+      <ContentSchema item={blog} />
       <Link
         href="/blog"
         className="inline-flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-yellow-400"
@@ -84,7 +81,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             <div className="relative mt-8 aspect-video w-full overflow-hidden rounded-2xl border border-white/10">
               <CloudImage
                 src={withTransform(blog.coverImage, "w_1600,q_auto,f_auto")}
-                alt={blog.title}
+                alt={blog.seo?.alt || blog.title}
                 fill
                 sizes="(max-width: 1024px) 100vw, 70vw"
                 className="object-cover"
