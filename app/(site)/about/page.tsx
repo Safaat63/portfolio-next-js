@@ -1,4 +1,4 @@
-import { pageMetadata } from "@/lib/site";
+import { pageMetadata, person } from "@/lib/site";
 import { User, GraduationCap, Briefcase } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Timeline, type Milestone } from "@/components/Timeline";
@@ -7,7 +7,19 @@ import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = pageMetadata("/about", "About", "Meet Safaat Munazat, a frontend developer based in Bangladesh. Explore his experience and technical skills.");
+const profileTitle = `${person.alternateName} (${person.name}) — Frontend Developer`;
+export const metadata = {
+  ...pageMetadata("/about", profileTitle,
+    `Meet ${person.alternateName}, also known as ${person.name}. Explore my frontend development experience with React, Next.js and TypeScript in Bangladesh.`),
+  title: { absolute: profileTitle },
+};
+
+const profile = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  url: person.url,
+  mainEntity: person,
+};
 
 const milestones: Milestone[] = [
   {
@@ -81,6 +93,7 @@ export default async function AboutPage() {
 
   return (
     <div className="portfolio-width pb-16 pt-28 sm:pt-36">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(profile).replace(/</g, "\\u003c") }} />
       <div className="mb-14 text-center">
         <span className="code-tag">&lt;about-me /&gt;</span>
         <h1 className="mt-3 text-4xl font-extrabold text-white sm:text-5xl">
@@ -97,7 +110,7 @@ export default async function AboutPage() {
             <h2 className="text-xl font-semibold text-white">Who I Am</h2>
           </div>
           <p className="mt-4 leading-relaxed text-zinc-300">
-            I’m Safaat Munazat, a frontend developer based in Bangladesh. I work remotely with clients and teams worldwide through MiftahCoding.
+            I’m {person.name}, a frontend developer based in Bangladesh. I also spell my name {person.alternateName}. I work remotely with clients and teams worldwide through MiftahCoding.
           </p>
           <p className="mt-4 leading-relaxed text-zinc-400">
             I build responsive websites and web applications with React, Next.js and TypeScript. I can take a design from Figma to a working site or join an existing team to build a specific feature.

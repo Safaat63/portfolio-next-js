@@ -23,6 +23,12 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined,
+  },
   title: {
     default: "Safaat Munazat — React & Next.js Frontend Developer",
     template: "%s | Safaat Munazat",
@@ -54,7 +60,6 @@ export const metadata: Metadata = {
     title: "Safaat Munazat — React & Next.js Frontend Developer",
     description:
       "Safaat Munazat builds responsive websites and web apps with React, Next.js and TypeScript for remote teams worldwide.",
-    creator: "@miftahcoding",
   },
   robots: {
     index: true,

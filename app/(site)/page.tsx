@@ -13,7 +13,7 @@ import { WorkStrip } from "@/components/WorkStrip";
 export const dynamic = "force-dynamic";
 const headline = "Safaat Munazat — React & Next.js Frontend Developer";
 export const metadata = {
-  ...pageMetadata("/", headline, "Explore Safaat Munazat’s web projects and articles on React, Next.js and TypeScript. Based in Bangladesh and available for remote work worldwide."),
+  ...pageMetadata("/", headline, `Explore projects and articles by ${person.name} (${person.alternateName}), a React and Next.js developer based in Bangladesh and available worldwide.`),
   title: { absolute: headline },
 };
 

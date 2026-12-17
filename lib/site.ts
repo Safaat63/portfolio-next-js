@@ -3,11 +3,16 @@ import { snippet, type Seo } from "./seo";
 
 export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://safaat.miftahcoding.com").origin;
 export const siteName = "Safaat Munazat";
+export const profiles = {
+  github: "https://github.com/Safaat63",
+  linkedin: "https://www.linkedin.com/in/safaat-munajat/",
+};
 export const person = {
+  alternateName: "Safaat Munajat",
   "@type": "Person", "@id": siteUrl + "/#person", name: siteName, url: siteUrl + "/about",
   jobTitle: "Frontend Developer",
   worksFor: { "@type": "Organization", name: "MiftahCoding" },
-  sameAs: ["https://github.com/miftahcoding", "https://www.linkedin.com/in/miftahcoding", "https://twitter.com/miftahcoding"],
+  sameAs: Object.values(profiles),
   knowsAbout: ["React", "Next.js", "TypeScript", "Frontend development"],
 };
 

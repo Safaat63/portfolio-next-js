@@ -30,7 +30,7 @@ export function TechStack() {
       <div className="section-heading !mb-0 !block">
         <h2>What I do<span>.</span></h2>
         <p className="my-5 max-w-md text-lg leading-relaxed text-zinc-400">
-          I’m a frontend developer at MiftahCoding. I work on complete builds and join existing teams for specific parts of a project.
+          I’m Safaat Munazat, also spelled Safaat Munajat. At MiftahCoding, I build websites from scratch and join existing teams to develop specific features.
         </p>
         <Link className="text-link" href="/about">More about me <ArrowRight size={18} /></Link>
       </div>

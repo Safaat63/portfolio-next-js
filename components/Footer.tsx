@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Mail } from "lucide-react";
-import { GithubIcon, LinkedinIcon, XIcon } from "@/components/SocialIcons";
+import { GithubIcon, LinkedinIcon } from "@/components/SocialIcons";
+import { profiles } from "@/lib/site";
 
 const socials = [
-  { href: "https://github.com/miftahcoding", label: "GitHub", icon: GithubIcon },
-  { href: "https://www.linkedin.com/in/miftahcoding", label: "LinkedIn", icon: LinkedinIcon },
-  { href: "https://twitter.com/miftahcoding", label: "Twitter", icon: XIcon },
+  { href: profiles.github, label: "GitHub", icon: GithubIcon },
+  { href: profiles.linkedin, label: "LinkedIn", icon: LinkedinIcon },
   { href: "mailto:safaatmunajat63@gmail.com", label: "Email", icon: Mail },
 ];
 
